@@ -164,8 +164,8 @@ End-to-end `check --rev` latency includes decoding and gates and was not measure
 
 | Gate (kind: state) | Entry condition | Finding code if unmet |
 |---|---|---|
-| R: `approved` | `rationale` non-empty and at least one linked feature | `state_gate_unmet` |
-| R: `in_progress` | at least one linked `S` in `approved` or later and at least one criterion | `state_gate_unmet` |
+| R: `approved` | `rationale` non-empty, and at least one linked feature — in a workspace with **no features at all**, at least one criterion instead | `state_gate_unmet` |
+| R: `in_progress` | at least one linked `S` in `approved` or later (waived in a workspace with no features) and at least one criterion | `state_gate_unmet` |
 | R: `done` | every criterion `passed` or `waived` | `state_gate_unmet` |
 | R: `dropped` | `status_reason` non-empty | `state_gate_unmet` |
 | C: `passed`, `waived` | `evidence` in the fixed form and resolving at the revision | `evidence_unresolved` |
@@ -183,6 +183,8 @@ End-to-end `check --rev` latency includes decoding and gates and was not measure
 | Any item in `blocks` of a pending `requires_user_approval` review, at `in_progress` or beyond | none | `blocked_work` (error) |
 | Any configured gated transition without an approved review | none | `approval_gate_unmet` |
 
+**The no-features shape.** A workspace may hold requirements and no features: david's own repository is one (GD-45). A feature link there has no target, and an approved-spec gate has nothing to describe, so both gates would make the shape a dead end — the dogfood stopped at its first approval with `features: approved requires at least one linked feature` and no way to satisfy it. In that shape `approved` rests on the rationale and one criterion, and `in_progress` on the criteria alone. The feature-bearing rules are unchanged and are pinned by the same test (`TestNoFeatureWorkspaceGatesOnCriteria`): a workspace with any feature still demands the link.
+
 **Gate spelling.** `approval_gates` names transitions as `<kind>-<state>` with a long or single-letter kind (`spec-approved`, `S-approved`, `feature-in_progress`, `F-in_progress`), or `strict`, which expands to `spec-approved` and `feature-in_progress` — the two transitions PRD section 8 gives as examples. The item names its approval with `approval: REV14`, and only an APPROVED review satisfies the gate: a pending or rejected review behind that ref, a missing review, or a review that merely lists the item in `blocks`/`related` all leave it unmet. A name that does not parse is reported as `approval_gate_unmet` naming the token, so a config typo cannot silently disable a gate.
 
 Other stable codes: `duplicate_id` (error), `unresolved_ref` (error), `dependency_cycle` (error), `orphan_spec` / `orphan_doc` (warning; there is no `orphan_requirement`: a workspace may hold requirements with no features by design - GD-45 dogfoods exactly that shape, so warning on all 30 would be noise no one can act on), `thin_summary` (warning), `no_criteria` (warning), `schema_version_unsupported` (error), `agents_block_missing` / `agents_block_outdated` (warning), `agents_block_edited` / `agents_block_damaged` (error), `guide_outdated` (warning), `unnamed_change` (error, only under `--diff`), `criterion_edited_to_pass` (error, only under `--diff`), `card_without_ref` / `completed_without_review` (warning). Fix text is part of the code table, not generated prose `[DESIGN]`.
@@ -193,7 +195,7 @@ Evidence resolver rule: parse `^"(.+)" -- ([^:]+):([1-9][0-9]*)$`; resolve `<pat
 
 **Rejected.** One generic `invalid_state` code: the PRD requires the file, field and fix, and stable codes are needed for CI annotation filters `[READ: PRD sections 10, 13 requirement 3]`. Computing states instead of storing them: explicitly ruled out by revision 2 `[READ: PRD section 19]`.
 
-**Evidence.** PRD sections 6–8 and requirement 4 `[READ]`; stable code shapes follow the reference check output `[READ: golden lint text, format only]`. No gate function has been implemented or run: `UNKNOWN` `[UNVERIFIED]`.
+**Evidence.** PRD sections 6–8 and requirement 4 `[READ]`; stable code shapes follow the reference check output `[READ: golden lint text, format only]`. The gate functions are implemented in `internal/gates` and `internal/workspace` and covered by table-driven tests that name the expected code, ref and field for every row above.
 
 **Cost.** A large, central code table that must be versioned as public surface (PRD section 14); adding a code is minor, renaming one is major.
 

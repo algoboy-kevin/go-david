@@ -503,3 +503,36 @@ func TestPureImports(t *testing.T) {
 		}
 	}
 }
+
+// A workspace with requirements and no features is a shape david supports -
+// its own repository is one - so approval cannot require a link that has no
+// target. The criterion is what makes the requirement reviewable there.
+func TestNoFeatureWorkspaceGatesOnCriteria(t *testing.T) {
+	flat := func(state model.ReqState, withCriterion bool) output.Items {
+		r := model.Requirement{
+			ID: "R1", Statement: "The client reconnects within 5 s.", Rationale: "A silent drop freezes the view.",
+			State: state, Features: []string{},
+		}
+		if withCriterion {
+			r.Criteria = []model.Criterion{criterion("R1.1", model.CritPassed, goodEvidence)}
+		}
+		return output.Items{Requirements: []model.Requirement{r}}
+	}
+
+	t.Run("approved and in_progress pass on a criterion", func(t *testing.T) {
+		assertFindings(t, Check(flat(model.ReqApproved, true), model.Config{}), nil)
+		assertFindings(t, Check(flat(model.ReqInProgress, true), model.Config{}), nil)
+	})
+
+	t.Run("approved without a criterion is refused", func(t *testing.T) {
+		assertFindings(t, Check(flat(model.ReqApproved, false), model.Config{}),
+			[]wantFinding{st("R1", "criteria")})
+	})
+
+	t.Run("a workspace with any feature still demands the link", func(t *testing.T) {
+		items := baseItems() // R14 linked to F8; unlink it and keep the feature
+		items.Requirements[0].State = model.ReqApproved
+		items.Requirements[0].Features = nil
+		assertFindings(t, Check(items, model.Config{}), []wantFinding{st("R14", "features")})
+	})
+}

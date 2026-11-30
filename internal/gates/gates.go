@@ -61,11 +61,26 @@ func checkRequirements(items output.Items, out *[]workspace.Finding) {
 					fmt.Sprintf("add rationale to %s", r.ID))
 			}
 			if len(r.Features) == 0 {
-				stateUnmet(out, r.ID, "features", "approved requires at least one linked feature",
-					fmt.Sprintf("link a feature in %s", r.ID))
+				// A workspace may hold requirements and no features: david's own
+				// repository does, and the dogfood stops there if approval needs a
+				// feature that does not exist. In that shape the feature link has no
+				// target, so the criterion is what makes the requirement reviewable.
+				if len(items.Features) == 0 {
+					if len(r.Criteria) == 0 {
+						stateUnmet(out, r.ID, "criteria",
+							"approved requires a rationale and one criterion in a workspace with no features",
+							fmt.Sprintf("add a criterion to %s", r.ID))
+					}
+				} else {
+					stateUnmet(out, r.ID, "features", "approved requires at least one linked feature",
+						fmt.Sprintf("link a feature in %s", r.ID))
+				}
 			}
 		case model.ReqInProgress:
-			if !hasApprovedSpec(items, r.ID) {
+			// A spec describes how a feature is built; in a workspace with no
+			// features there is nothing for it to describe, so in_progress rests on
+			// the criteria alone (same shape as the approved rule above).
+			if len(items.Features) != 0 && !hasApprovedSpec(items, r.ID) {
 				stateUnmet(out, r.ID, "specs", "in_progress requires a spec at approved or later",
 					fmt.Sprintf("link an approved spec to %s", r.ID))
 			}
