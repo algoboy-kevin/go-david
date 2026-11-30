@@ -262,7 +262,7 @@ TTY rule for `init`: if stdin or stdout is not a terminal and `--yes` is absent,
 
 ## A9. Cards contract
 
-**Choice.** `--cards FILE|-` accepts one JSON object: `{"schema":1,"cards":[{"id":"c1","board":"board-a","title":"Reconnect","status":"running","body":"...\nproduct: F3 R21\n..."}]}`. Unknown top-level keys are rejected. A card *names* an item only through one header line in its body whose first token is `product:` followed by whitespace-separated IDs; the parser accepts `R<n>`, `R<n>.<m>`, `F<n>`, `S<n>`, `REV<n>`, `DOC<n>`, ignores other tokens, and refuses a second `product:` line. Card status is mapped to active/inactive by `active_card_statuses` in `.david/config.yaml` (default `["running"]`); the mapping is configurable because trackers differ `[READ: PRD section 11 and D1]`.
+**Choice.** `--cards FILE|-` accepts one JSON object: `{"schema":1,"cards":[{"id":"c1","board":"board-a","title":"Reconnect","status":"running","body":"...\nproduct: F3 R21\n..."}]}`. Unknown top-level keys are rejected. A card *names* an item only through one header line in its body whose first token is `product:` followed by whitespace-separated IDs; the parser accepts `R<n>`, `R<n>.<m>`, `F<n>`, `S<n>`, `REV<n>`, `DOC<n>`, ignores other tokens, and refuses a second `product:` line. Card status is mapped to active/inactive by `active_card_statuses` in `.david/config.yaml`, a map from tracker status to the word `active` or `inactive` (`init` writes `in_progress: "active"` and `todo: "active"`); the mapping is configurable because trackers differ `[READ: PRD section 11 and D1]`. A config with no map treats a `running` status as active.
 
 `sync` prints proposals only and writes nothing `[READ: PRD D2]`. Exact compact output, using synthetic data:
 

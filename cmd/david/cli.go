@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -215,7 +216,7 @@ func newRootCmd(stdout, stderr io.Writer) *cobra.Command {
 	}
 	root.SetOut(stdout)
 	root.SetErr(stderr)
-	root.SetIn(strings.NewReader(""))
+	root.SetIn(cliStdin)
 	root.AddCommand(
 		newCheckCmd(),
 		newGraphCmd(),
@@ -225,6 +226,7 @@ func newRootCmd(stdout, stderr io.Writer) *cobra.Command {
 		newNewCmd(),
 		newReviewCmd(),
 		newShowCmd(),
+		newSyncCmd(),
 		newTraceCmd(),
 		newValidateCmd(),
 		newVersionCmd(),
@@ -234,6 +236,10 @@ func newRootCmd(stdout, stderr io.Writer) *cobra.Command {
 	root.InitDefaultCompletionCmd()
 	return root
 }
+
+// cliStdin is the reader `--cards -` consumes. It is a variable so a test can
+// inject a card list instead of the process stdin; main keeps the default.
+var cliStdin io.Reader = os.Stdin
 
 func run(args []string, stdout, stderr io.Writer) int {
 	root := newRootCmd(stdout, stderr)

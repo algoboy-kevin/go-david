@@ -1,0 +1,1 @@
+{"schema":1,"command":"sync","ok":false,"error":{"code":"unresolved_ref","message":"card c1 cites unknown item R99","fix":"add R99 to the workspace or remove it from the card"}}

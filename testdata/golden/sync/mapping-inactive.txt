@@ -1,0 +1,6 @@
+cards: 1 (1 cite an item)
+c2 (todo)  inactive  implies done, implemented  cites R7 S4
+R7   in_progress -> done  c2 (todo)
+S4   draft -> implemented  c2 (todo)
+reconcile: 0 stored state newer than its card; 0 cards cite unknown items
+sync: 2 proposals, 0 writes

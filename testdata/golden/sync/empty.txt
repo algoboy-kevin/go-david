@@ -1,0 +1,3 @@
+cards: 0 (0 cite an item)
+reconcile: 0 stored state newer than its card; 0 cards cite unknown items
+sync: 0 proposals, 0 writes

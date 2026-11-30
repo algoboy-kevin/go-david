@@ -1,0 +1,7 @@
+cards: 1 (1 cite an item)
+c1 (running)  active  implies in_progress  cites R99 R14
+R99  unknown item  c1 (running)
+R14  draft -> in_progress  c1 (running)
+error  unresolved_ref  c1  card c1 cites unknown item R99  fix: add R99 to the workspace or remove it from the card
+reconcile: 0 stored state newer than its card; 1 cards cite unknown items
+sync: 1 proposals, 0 writes
