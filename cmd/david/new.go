@@ -12,11 +12,9 @@ import (
 	"strings"
 
 	"github.com/algoboy-kevin/go-david/internal/ids"
-	"github.com/algoboy-kevin/go-david/internal/model"
 	"github.com/algoboy-kevin/go-david/internal/source"
 	"github.com/algoboy-kevin/go-david/internal/template"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
-	"github.com/algoboy-kevin/go-david/internal/yamlio"
 )
 
 // newNewFlagSet builds the flag set for `david new <KIND> <title...> [--slug S]
@@ -131,7 +129,7 @@ func runNew(args []string, stdout, stderr io.Writer) int {
 	}
 
 	rendered := template.Render(tmpl, id, title, slug)
-	for _, section := range configRequiredSections(src, kind) {
+	for _, section := range ws.Config.RequiredSections[kind] {
 		if template.MissingSections(kind, rendered, []string{section}) != nil {
 			fmt.Fprintf(stderr, "warning  missing_section  %s  %s\n", id, section)
 		}
@@ -241,20 +239,4 @@ func atomicCreate(target string, data []byte) error {
 	}
 	linked = true
 	return os.Remove(tmpName)
-}
-
-// configRequiredSections reads the config's per-kind required sections for one
-// kind. It decodes .david/config.yaml with the strict loader rather than
-// hand-parsing YAML: the key is part of config.schema.json, so a typo in it is a
-// validate finding, not a silent no-op.
-func configRequiredSections(src source.Source, kind string) []string {
-	data, err := src.Read(workspace.ConfigPath)
-	if err != nil {
-		return nil
-	}
-	var cfg model.Config
-	if _, probs := yamlio.Load(data, &cfg); len(probs) > 0 {
-		return nil
-	}
-	return cfg.RequiredSections[kind]
 }

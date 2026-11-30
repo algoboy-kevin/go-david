@@ -489,3 +489,31 @@ func TestMissingSectionCoversEveryKind(t *testing.T) {
 		t.Errorf("a missing section was reported as an error:\n%s", out.String())
 	}
 }
+
+// A config that exists but breaks an invariant must be reported as a config
+// problem with its own fix, not as "run david init" over a config the repo
+// already has. Pinned because the yaml decoder is now the only config reader in
+// check, so this branch is the first thing a user with a typo hits.
+func TestRunCheckReportsConfigProblemNotInitHint(t *testing.T) {
+	dir := newCheckWorkspace(t)
+	writeTestFile(t, filepath.Join(dir, ".david", "config.yaml"),
+		"schema_version: 1\ndocs_root: docs\ndocs_rot: docs\n")
+	t.Chdir(dir)
+	var out, errb bytes.Buffer
+	if code := runCheckCommand(t, nil, &out, &errb); code != exitUsage {
+		t.Fatalf("exit = %d, want %d (stdout %q stderr %q)", code, exitUsage, out.String(), errb.String())
+	}
+	if out.Len() != 0 {
+		t.Errorf("stdout = %q, want nothing", out.String())
+	}
+	got := errb.String()
+	if !strings.Contains(got, "docs_rot") || !strings.Contains(got, "not found in type model.Config") {
+		t.Errorf("stderr = %q, want the unknown key named", got)
+	}
+	if !strings.Contains(got, "fix: correct .david/config.yaml") {
+		t.Errorf("stderr = %q, want the config fix line", got)
+	}
+	if strings.Contains(got, "run david init") {
+		t.Errorf("stderr = %q, must not tell the reader to re-init", got)
+	}
+}

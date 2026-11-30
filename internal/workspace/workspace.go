@@ -4,15 +4,17 @@
 package workspace
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/algoboy-kevin/go-david/internal/model"
 	"github.com/algoboy-kevin/go-david/internal/source"
-	"github.com/algoboy-kevin/go-david/internal/yamlio"
+	"go.yaml.in/yaml/v3"
 )
 
 // ConfigPath is the one config file david reads, repo-relative to the directory
@@ -87,472 +89,149 @@ func parentDir(dir string) string {
 	return "."
 }
 
-// LoadConfig parses config bytes and enforces the invariants: schema_version >= 1,
-// docs_root is relative with no "..", and every key of active_card_statuses is a
-// non-empty string. It returns Problems, never a single error.
-// parseRequiredSections removes the top-level required_sections block from text
-// and returns the rest plus the decoded map. A block list under a map key is
-// what a human writes, and the flat config parser rejects it, so this key is
-// decoded with the strict loader instead of being special-cased inside that
-// parser.
-func parseRequiredSections(text string) (string, map[string][]string, model.Problems) {
-	var probs model.Problems
-	lines := strings.Split(strings.ReplaceAll(strings.TrimPrefix(text, "\ufeff"), "\r\n", "\n"), "\n")
-	start := -1
-	for i, line := range lines {
-		if strings.HasPrefix(line, "required_sections:") {
-			start = i
-			break
-		}
-	}
-	if start < 0 {
-		return text, nil, nil
-	}
-	end := len(lines)
-	for i := start + 1; i < len(lines); i++ {
-		line := lines[i]
-		if strings.TrimSpace(line) == "" || strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t") {
-			continue
-		}
-		end = i
-		break
-	}
-	block := strings.Join(lines[start:end], "\n")
-	rest := strings.Join(append(append([]string{}, lines[:start]...), lines[end:]...), "\n")
-
-	var decoded struct {
-		RequiredSections map[string][]string `yaml:"required_sections"`
-	}
-	if _, found := yamlio.Load([]byte(block), &decoded); len(found) > 0 {
-		for _, p := range found {
-			p.Path = ConfigPath
-			probs = append(probs, p)
-		}
-		return rest, nil, probs
-	}
-	for kind, list := range decoded.RequiredSections {
-		if strings.TrimSpace(kind) == "" {
-			probs.Add(ConfigPath, "required_sections", "an empty kind key is not allowed",
-				"name a kind: R, F, S, REV or DOC")
-			continue
-		}
-		_ = list
-	}
-	return rest, decoded.RequiredSections, probs
-}
-
+// LoadConfig decodes config bytes with yaml.v3 into model.Config and enforces
+// the invariants: schema_version >= 1, docs_root is relative with no "..", and
+// every key of active_card_statuses maps to a non-empty string. It returns
+// Problems, never a single error. Unknown keys, duplicate keys and syntax
+// errors are reported with the key or line yaml names, and every problem has a
+// fix. The signature and the *ConfigError shape are public surface.
 func LoadConfig(data []byte) (model.Config, model.Problems) {
 	var cfg model.Config
-	// required_sections is the one nested key in the config schema (kind -> list
-	// of section names). The flat parser cannot hold a nested list, so the block
-	// is cut out here, decoded strictly, and the rest of the text goes through
-	// parseConfig unchanged.
-	text, sections, secProbs := parseRequiredSections(string(data))
-	cfg.RequiredSections = sections
-	doc, probs := parseConfig(text)
-	probs = append(probs, secProbs...)
+	cfg.DocsRoot = DefaultDocsRoot
+	var probs model.Problems
 
-	// schema_version: an integer at least 1.
-	cfg.SchemaVersion = 0
-	versionReported := false
-	if doc.kinds["schema_version"] == kindScalar {
-		n, err := strconv.Atoi(doc.values["schema_version"])
-		if err != nil {
-			probs.Add(ConfigPath, "schema_version",
-				fmt.Sprintf("%q is not an integer", doc.values["schema_version"]),
-				"set schema_version to a whole number, such as schema_version: 1")
-			versionReported = true
-		} else {
-			cfg.SchemaVersion = n
+	// The Node walk gives the invariant checks the dotted key for a value and
+	// lets decode errors be mapped back to that key. It is best-effort: a
+	// malformed document is reported by the typed decoder below.
+	lines := map[int]string{}
+	reported := map[string]bool{}
+	var root yaml.Node
+	if err := yaml.Unmarshal(data, &root); err == nil && len(root.Content) > 0 {
+		if doc := root.Content[0]; doc.Kind == yaml.MappingNode {
+			checkConfigShape(doc, &probs, lines, reported)
 		}
 	}
-	if !versionReported && cfg.SchemaVersion < 1 {
+
+	// KnownFields(true) makes a typo such as docs_rot an error naming the key.
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	err := dec.Decode(&cfg)
+	if err != nil && !errors.Is(err, io.EOF) { // io.EOF is an empty config
+		probs = append(probs, configDecodeProblems(err, lines, reported)...)
+	}
+	if err == nil {
+		// Decode reads the first document only. A second one would silently
+		// ignore configuration, so refuse it explicitly.
+		var extra yaml.Node
+		switch e := dec.Decode(&extra); {
+		case e == nil:
+			probs.Add(ConfigPath, "", "a config file must contain one YAML document",
+				"remove the extra document after the first ---")
+		case !errors.Is(e, io.EOF):
+			probs = append(probs, configDecodeProblems(e, lines, reported)...)
+		}
+	}
+
+	// schema_version: an integer at least 1. A field reported by the Node walk
+	// is not reported twice as a type error or as "too old".
+	if !reported["schema_version"] && cfg.SchemaVersion < 1 {
 		probs.Add(ConfigPath, "schema_version",
 			fmt.Sprintf("%d is too old: this david requires schema_version >= 1", cfg.SchemaVersion),
 			"set schema_version: 1, or install the david release that wrote this workspace")
 	}
 
-	// docs_root: a repo-relative path, default "docs".
-	cfg.DocsRoot = DefaultDocsRoot
-	if kind := doc.kinds["docs_root"]; kind != "" {
-		if kind != kindScalar {
-			probs.Add(ConfigPath, "docs_root", "must be a relative path string",
-				"set docs_root to a path inside the repository, such as docs")
-		} else if cleaned, err := source.Clean(doc.values["docs_root"]); err != nil {
+	// docs_root defaults to "docs"; a present value must clean to a relative
+	// path with no ".." and the cleaned value is stored.
+	if cleaned, err := source.Clean(cfg.DocsRoot); err != nil {
+		if !reported["docs_root"] {
 			probs.Add(ConfigPath, "docs_root",
-				fmt.Sprintf("%q is not a repo-relative path inside the workspace", doc.values["docs_root"]),
-				"set docs_root to a relative path such as docs, with no leading \"/\" and no \"..\" segment")
-		} else {
-			cfg.DocsRoot = cleaned
+				fmt.Sprintf("%q is not a repo-relative path inside the workspace", cfg.DocsRoot),
+				`set docs_root to a relative path such as docs, with no leading "/" and no ".." segment`)
+		}
+	} else {
+		cfg.DocsRoot = cleaned
+	}
+
+	// required_sections now decodes with the rest of the struct. Keep the one
+	// invariant the old bolt-on decoder enforced: no empty kind key.
+	for kind := range cfg.RequiredSections {
+		if strings.TrimSpace(kind) == "" {
+			probs.Add(ConfigPath, "required_sections", "an empty kind key is not allowed",
+				"name a kind: R, F, S, REV or DOC")
 		}
 	}
 
-	for _, key := range []string{"slug", "name", "release_branch", "agents_md"} {
-		if doc.kinds[key] != kindScalar {
+	// Every finding has a path, a dotted key where one exists, and a fix.
+	seen := make(map[[4]string]bool, len(probs))
+	unique := make(model.Problems, 0, len(probs))
+	for _, p := range probs {
+		key := [4]string{p.Path, p.Field, p.Message, p.Fix}
+		if seen[key] {
 			continue
 		}
-		switch key {
-		case "slug":
-			cfg.Slug = doc.values[key]
-		case "name":
-			cfg.Name = doc.values[key]
-		case "release_branch":
-			cfg.ReleaseBranch = doc.values[key]
-		case "agents_md":
-			cfg.AgentsMD = doc.values[key]
-		}
+		seen[key] = true
+		unique = append(unique, p)
 	}
-	if doc.kinds["approval_gates"] == kindList {
-		cfg.ApprovalGates = doc.lists["approval_gates"]
-	}
-	if doc.kinds["phases"] == kindList {
-		cfg.Phases = doc.lists["phases"]
-	}
-
-	// active_card_statuses: every key maps to a non-empty string.
-	switch kind := doc.kinds["active_card_statuses"]; kind {
-	case "", kindEmpty:
-		// Absent, or a key with no entries: nothing to check.
-	case kindMap:
-		statuses := make(map[string]string, len(doc.order["active_card_statuses"]))
-		for _, key := range doc.order["active_card_statuses"] {
-			full := "active_card_statuses." + key
-			value := doc.values[full]
-			if doc.kinds[full] != kindScalar || (!doc.quoted[full] && nonStringPlain(value)) {
-				probs.Add(ConfigPath, full, "must be a non-empty string",
-					`quote the status name, such as "In Progress"`)
-				continue
-			}
-			if key == "" || value == "" {
-				probs.Add(ConfigPath, full, "must be a non-empty string",
-					`give the card status a name, such as "In Progress"`)
-				continue
-			}
-			statuses[key] = value
-		}
-		cfg.ActiveCardStatuses = statuses
-	default:
-		probs.Add(ConfigPath, "active_card_statuses", "must be a mapping of card status to status name",
-			"write it as one \"status: name\" line per card status")
-	}
-
-	sort.Sort(probs)
-	return cfg, probs
+	sort.Sort(unique)
+	return cfg, unique
 }
 
-// The parser below reads the flat mapping .david/config.yaml uses: top-level
-// scalars, a one-level nested mapping and lists. Anything else is reported, never
-// guessed at.
-
-const (
-	kindScalar = "scalar"
-	kindList   = "list"
-	kindMap    = "map"
-	kindEmpty  = "empty"
-)
-
-type configDoc struct {
-	values map[string]string   // dotted key -> decoded scalar text
-	quoted map[string]bool     // dotted key -> value was quoted
-	kinds  map[string]string   // dotted key -> kindScalar | kindList | kindMap | kindEmpty
-	order  map[string][]string // container key -> child keys in file order
-	lists  map[string][]string // list key -> items in file order
-}
-
-func parseConfig(text string) (configDoc, model.Problems) {
-	doc := configDoc{
-		values: map[string]string{},
-		quoted: map[string]bool{},
-		kinds:  map[string]string{},
-		order:  map[string][]string{},
-		lists:  map[string][]string{},
+// checkConfigShape checks the keys whose wording is project wording and maps
+// value lines to dotted keys. reported suppresses the library's duplicate type
+// error for the same field.
+func checkConfigShape(doc *yaml.Node, probs *model.Problems, lines map[int]string, reported map[string]bool) {
+	add := func(field, message, fix string) {
+		probs.Add(ConfigPath, field, message, fix)
+		reported[field] = true
 	}
-	var probs model.Problems
-
-	text = strings.TrimPrefix(text, "\ufeff")
-	text = strings.ReplaceAll(text, "\r\n", "\n")
-
-	cur, curKind := "", ""
-	for i, line := range strings.Split(text, "\n") {
-		n := i + 1
-		trimmed := strings.TrimSpace(line)
-		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+	for i := 0; i+1 < len(doc.Content); i += 2 {
+		key, val := doc.Content[i], doc.Content[i+1]
+		if key.Kind != yaml.ScalarNode {
 			continue
 		}
-		if strings.HasPrefix(trimmed, "\t") {
-			probs.Add(ConfigPath, "", fmt.Sprintf("line %d: tab indentation is not allowed", n),
-				"indent with two spaces")
-			continue
-		}
-		indented := line == "" || line[0] == ' ' || line[0] == '\t'
-
-		if !indented {
-			if trimmed == "---" || trimmed == "..." {
+		name := key.Value
+		lines[val.Line] = name
+		switch name {
+		case "schema_version":
+			// PRD 14 fixes this as an integer. yaml.v3 decodes a quoted "1"
+			// as a string; keep the old "not an integer" wording and refuse it
+			// rather than accept a quoted version silently.
+			if val.Kind != yaml.ScalarNode || val.Tag != "!!int" {
+				add("schema_version", fmt.Sprintf("%q is not an integer", val.Value),
+					"set schema_version to a whole number, such as schema_version: 1")
+			}
+		case "docs_root":
+			if val.Kind != yaml.ScalarNode || val.Tag == "!!null" {
+				add("docs_root", "must be a relative path string",
+					"set docs_root to a path inside the repository, such as docs")
+			}
+		case "active_card_statuses":
+			if val.Kind != yaml.MappingNode {
+				add("active_card_statuses", "must be a mapping of card status to status name",
+					"write it as one \"status: name\" line per card status")
 				continue
 			}
-			key, rest, ok := splitKV(trimmed)
-			if !ok {
-				probs.Add(ConfigPath, "", fmt.Sprintf("line %d: expected \"key: value\"", n),
-					"write one \"key: value\" pair per line")
-				continue
-			}
-			cur = key
-			rest = strings.TrimSpace(rest)
-			switch {
-			case rest == "":
-				doc.kinds[key] = kindEmpty
-				curKind = kindEmpty
-			case strings.HasPrefix(rest, "["):
-				items, ok := parseFlowSeq(rest)
-				if !ok {
-					probs.Add(ConfigPath, key, fmt.Sprintf("line %d: unterminated list", n),
-						"close the list with \"]\" or write it as \"- item\" lines")
-					doc.kinds[key] = kindList
-					curKind = kindList
+			for j := 0; j+1 < len(val.Content); j += 2 {
+				statusKey, statusVal := val.Content[j], val.Content[j+1]
+				full := "active_card_statuses." + statusKey.Value
+				lines[statusVal.Line] = full
+				if statusVal.Kind != yaml.ScalarNode || statusVal.Tag != "!!str" ||
+					(statusVal.Style == 0 && nonStringPlain(statusVal.Value)) {
+					add(full, "must be a non-empty string", `quote the status name, such as "In Progress"`)
 					continue
 				}
-				doc.kinds[key] = kindList
-				doc.lists[key] = items
-				curKind = kindList
-			case strings.HasPrefix(rest, "{"):
-				pairs, ok := parseFlowMap(rest)
-				if !ok {
-					probs.Add(ConfigPath, key, fmt.Sprintf("line %d: unterminated mapping", n),
-						"close the mapping with \"}\" or write it as indented \"key: value\" lines")
+				if statusKey.Value == "" || statusVal.Value == "" {
+					add(full, "must be a non-empty string", `give the card status a name, such as "In Progress"`)
 				}
-				doc.kinds[key] = kindMap
-				curKind = kindMap
-				for _, p := range pairs {
-					full := key + "." + p.key
-					doc.order[key] = append(doc.order[key], p.key)
-					doc.kinds[full] = kindScalar
-					doc.values[full] = p.value
-					doc.quoted[full] = p.quoted
-				}
-			default:
-				value, quoted, ok := decodeScalar(rest)
-				if !ok {
-					probs.Add(ConfigPath, key, fmt.Sprintf("line %d: unterminated quoted value", n),
-						"close the quoted value on the same line")
-					continue
-				}
-				doc.kinds[key] = kindScalar
-				doc.values[key] = value
-				doc.quoted[key] = quoted
-				curKind = kindScalar
 			}
-			continue
-		}
-
-		// An indented line belongs to the current top-level key.
-		switch curKind {
-		case kindEmpty, kindMap:
-			if curKind == kindEmpty && (trimmed == "-" || strings.HasPrefix(trimmed, "- ")) {
-				doc.kinds[cur] = kindList
-				curKind = kindList
-				doc.lists[cur] = append(doc.lists[cur], strings.TrimSpace(strings.TrimPrefix(trimmed, "-")))
-				continue
-			}
-			key, rest, ok := splitKV(trimmed)
-			if !ok {
-				probs.Add(ConfigPath, cur, fmt.Sprintf("line %d: expected \"key: value\" under %s", n, cur),
-					"write one \"key: value\" pair per line")
-				continue
-			}
-			doc.kinds[cur] = kindMap
-			curKind = kindMap
-			full := cur + "." + key
-			doc.order[cur] = append(doc.order[cur], key)
-			rest = strings.TrimSpace(rest)
-			if rest == "" {
-				doc.kinds[full] = kindEmpty
-				continue
-			}
-			value, quoted, ok := decodeScalar(rest)
-			if !ok {
-				probs.Add(ConfigPath, full, fmt.Sprintf("line %d: unterminated quoted value", n),
-					"close the quoted value on the same line")
-				continue
-			}
-			doc.kinds[full] = kindScalar
-			doc.values[full] = value
-			doc.quoted[full] = quoted
-		case kindList:
-			if trimmed == "-" || strings.HasPrefix(trimmed, "- ") {
-				doc.lists[cur] = append(doc.lists[cur], strings.TrimSpace(strings.TrimPrefix(trimmed, "-")))
-				continue
-			}
-			probs.Add(ConfigPath, cur, fmt.Sprintf("line %d: expected a \"- item\" line", n),
-				"write each list item on its own \"- item\" line")
-		default: // kindScalar
-			probs.Add(ConfigPath, cur, fmt.Sprintf("line %d: unexpected indented line after a value", n),
-				"keep each value on one line")
 		}
 	}
-	return doc, probs
 }
 
-// splitKV splits "key: value" at the first colon that ends the key. A colon
-// inside a quoted key or not followed by space or end of line does not split.
-func splitKV(s string) (key, rest string, ok bool) {
-	quote := byte(0)
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if quote != 0 {
-			if c == quote {
-				quote = 0
-			}
-			continue
-		}
-		switch c {
-		case '\'', '"':
-			quote = c
-		case ':':
-			if i+1 == len(s) || s[i+1] == ' ' || s[i+1] == '\t' {
-				k := strings.TrimSpace(s[:i])
-				if len(k) >= 2 && (k[0] == '"' || k[0] == '\'') && k[len(k)-1] == k[0] {
-					k = k[1 : len(k)-1]
-				}
-				return k, s[i+1:], true
-			}
-		}
-	}
-	return "", "", false
-}
-
-// decodeScalar decodes one scalar value, reporting whether it was quoted.
-func decodeScalar(s string) (value string, quoted bool, ok bool) {
-	switch {
-	case strings.HasPrefix(s, `"`):
-		for i := 1; i < len(s); i++ {
-			if s[i] == '\\' {
-				i++
-				continue
-			}
-			if s[i] != '"' {
-				continue
-			}
-			v, err := strconv.Unquote(s[:i+1])
-			if err != nil {
-				return "", true, false
-			}
-			if tail := strings.TrimSpace(s[i+1:]); tail != "" && !strings.HasPrefix(tail, "#") {
-				return "", true, false
-			}
-			return v, true, true
-		}
-		return "", true, false
-	case strings.HasPrefix(s, "'"):
-		var b strings.Builder
-		for i := 1; i < len(s); i++ {
-			if s[i] != '\'' {
-				b.WriteByte(s[i])
-				continue
-			}
-			if i+1 < len(s) && s[i+1] == '\'' {
-				b.WriteByte('\'')
-				i++
-				continue
-			}
-			if tail := strings.TrimSpace(s[i+1:]); tail != "" && !strings.HasPrefix(tail, "#") {
-				return "", true, false
-			}
-			return b.String(), true, true
-		}
-		return "", true, false
-	}
-	return stripComment(s), false, true
-}
-
-// stripComment removes a trailing " # comment" from a plain scalar.
-func stripComment(s string) string {
-	for i := 1; i < len(s); i++ {
-		if s[i] == '#' && (s[i-1] == ' ' || s[i-1] == '\t') {
-			return strings.TrimSpace(s[:i])
-		}
-	}
-	return strings.TrimSpace(s)
-}
-
-// splitFlow splits the inside of a flow collection on commas outside quotes.
-func splitFlow(s string) []string {
-	var out []string
-	start := 0
-	quote := byte(0)
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if quote != 0 {
-			if c == quote {
-				quote = 0
-			}
-			continue
-		}
-		switch c {
-		case '\'', '"':
-			quote = c
-		case ',':
-			out = append(out, s[start:i])
-			start = i + 1
-		}
-	}
-	return append(out, s[start:])
-}
-
-// parseFlowSeq parses "[a, \"b\"]".
-func parseFlowSeq(s string) ([]string, bool) {
-	end := strings.LastIndexByte(s, ']')
-	if end < 0 {
-		return nil, false
-	}
-	body := strings.TrimSpace(s[1:end])
-	if body == "" {
-		return nil, true
-	}
-	items := make([]string, 0, 4)
-	for _, part := range splitFlow(body) {
-		value, _, ok := decodeScalar(strings.TrimSpace(part))
-		if !ok {
-			return nil, false
-		}
-		items = append(items, value)
-	}
-	return items, true
-}
-
-type flowPair struct {
-	key    string
-	value  string
-	quoted bool
-}
-
-// parseFlowMap parses "{a: \"b\", c: d}".
-func parseFlowMap(s string) ([]flowPair, bool) {
-	end := strings.LastIndexByte(s, '}')
-	if end < 0 {
-		return nil, false
-	}
-	body := strings.TrimSpace(s[1:end])
-	if body == "" {
-		return nil, true
-	}
-	pairs := make([]flowPair, 0, 4)
-	for _, part := range splitFlow(body) {
-		key, rest, ok := splitKV(strings.TrimSpace(part))
-		if !ok {
-			return nil, false
-		}
-		value, quoted, ok := decodeScalar(strings.TrimSpace(rest))
-		if !ok {
-			return nil, false
-		}
-		pairs = append(pairs, flowPair{key: key, value: value, quoted: quoted})
-	}
-	return pairs, true
-}
-
-// nonStringPlain reports whether a YAML plain scalar would resolve to something
-// other than a string (an int, a float, a bool or null), so a field that must
-// hold a string can name the fault instead of accepting it.
+// nonStringPlain reports whether an unquoted YAML plain scalar resolves to
+// something other than a string (an int, float, bool, null or YAML-1.1 boolean
+// word). A typed decode into map[string]string silently coerces these, so the
+// Node walk has to reject them to keep the non-empty-string invariant.
 func nonStringPlain(s string) bool {
 	switch strings.ToLower(s) {
 	case "", "~", "null", "true", "false", "yes", "no", "on", "off", "y", "n":
@@ -565,4 +244,80 @@ func nonStringPlain(s string) bool {
 		return true
 	}
 	return false
+}
+
+// configDecodeProblems turns one library error (possibly a *yaml.TypeError
+// holding several messages) into one problem per message, each with a fix.
+func configDecodeProblems(err error, lines map[int]string, reported map[string]bool) model.Problems {
+	var probs model.Problems
+	var typeErr *yaml.TypeError
+	messages := []string{err.Error()}
+	if errors.As(err, &typeErr) {
+		messages = typeErr.Errors
+	}
+	for _, raw := range messages {
+		msg := strings.TrimSpace(raw)
+		field := ""
+		fix := "fix the YAML syntax: " + msg
+		switch {
+		case strings.Contains(msg, " not found in type "):
+			field = between(msg, "field ", " not found in type ")
+			fix = fmt.Sprintf("remove or rename %q", field)
+		case strings.Contains(msg, `" already defined`):
+			field = between(msg, `mapping key "`, `" already defined`)
+			fix = fmt.Sprintf("remove the duplicate key %q", field)
+		case strings.Contains(msg, "cannot start any token"):
+			if n, ok := lineNumber(msg); ok {
+				msg = fmt.Sprintf("line %d: tab indentation is not allowed", n)
+			} else {
+				msg = "tab indentation is not allowed"
+			}
+			fix = "indent with two spaces"
+		case strings.Contains(msg, "cannot unmarshal"):
+			if n, ok := lineNumber(msg); ok {
+				field = lines[n]
+			}
+			if field == "" {
+				fix = "the config must be a mapping of keys to values"
+			} else {
+				fix = "use a value of the right type for " + field
+			}
+		}
+		if field != "" && reported[field] {
+			continue
+		}
+		probs.Add(ConfigPath, field, msg, fix)
+	}
+	return probs
+}
+
+// lineNumber returns the first "line N" number in a library message.
+func lineNumber(msg string) (int, bool) {
+	i := strings.Index(msg, "line ")
+	if i < 0 {
+		return 0, false
+	}
+	start := i + len("line ")
+	j := start
+	for j < len(msg) && msg[j] >= '0' && msg[j] <= '9' {
+		j++
+	}
+	if j == start {
+		return 0, false
+	}
+	n, err := strconv.Atoi(msg[start:j])
+	return n, err == nil
+}
+
+func between(msg, start, end string) string {
+	i := strings.Index(msg, start)
+	if i < 0 {
+		return ""
+	}
+	i += len(start)
+	j := strings.Index(msg[i:], end)
+	if j < 0 {
+		return ""
+	}
+	return msg[i : i+j]
 }
