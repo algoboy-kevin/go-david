@@ -199,26 +199,28 @@ func TestCheckTable(t *testing.T) {
 			it.Requirements[0].Criteria[0] = criterion("R14.1", model.CritWaived, "")
 			return it
 		}, []wantFinding{st("R14.1", "evidence")}},
+		// Evidence form and resolution moved to CheckEvidence (GD-13); these
+		// four cases are pinned against a map-backed reader in evidence_test.go.
 		{"C passed evidence without quotes", func() output.Items {
 			it := baseItems()
 			it.Requirements[0].Criteria[0] = criterion("R14.1", model.CritPassed, "x -- a.go:1")
 			return it
-		}, []wantFinding{st("R14.1", "evidence")}},
+		}, nil},
 		{"C passed evidence with single dash", func() output.Items {
 			it := baseItems()
 			it.Requirements[0].Criteria[0] = criterion("R14.1", model.CritPassed, `"x" - a.go:1`)
 			return it
-		}, []wantFinding{st("R14.1", "evidence")}},
+		}, nil},
 		{"C passed evidence line zero", func() output.Items {
 			it := baseItems()
 			it.Requirements[0].Criteria[0] = criterion("R14.1", model.CritPassed, `"x" -- a.go:0`)
 			return it
-		}, []wantFinding{st("R14.1", "evidence")}},
+		}, nil},
 		{"C free text evidence warns", func() output.Items {
 			it := baseItems()
 			it.Requirements[0].Criteria[0] = criterion("R14.1", model.CritNotRun, "x -- a.go:1")
 			return it
-		}, []wantFinding{free("R14.1", "evidence")}},
+		}, nil},
 		// F shipped / cut
 		{"F shipped satisfied", func() output.Items {
 			it := baseItems()

@@ -130,60 +130,24 @@ func criterionSatisfied(c model.Criterion) bool {
 	return c.State == model.CritPassed || c.State == model.CritWaived
 }
 
-// checkCriterion judges evidence FORM only. A passed or waived criterion
-// needs evidence; evidence in the wrong form is the error. For a criterion in
-// another state, free-text evidence is only a warning.
+// checkCriterion applies only the local evidence state gate: a passed or
+// waived criterion with EMPTY evidence has no form at all. Any non-empty
+// evidence is judged by CheckEvidence against the source at the revision, so
+// this pass must not judge its form or duplicate that finding.
 func checkCriterion(c model.Criterion, out *[]workspace.Finding) {
-	if c.Evidence == "" {
-		if c.State == model.CritPassed || c.State == model.CritWaived {
-			stateUnmet(out, c.ID, "evidence",
-				fmt.Sprintf("%s requires evidence in quoted form", c.State),
-				fmt.Sprintf("add evidence to %s as \"text\" -- path:line", c.ID))
-		}
-		return
+	if c.Evidence == "" && (c.State == model.CritPassed || c.State == model.CritWaived) {
+		stateUnmet(out, c.ID, "evidence",
+			fmt.Sprintf("%s requires evidence in quoted form", c.State),
+			fmt.Sprintf("add evidence to %s as \"text\" -- path:line", c.ID))
 	}
-	if evidenceFormOK(c.Evidence) {
-		return
-	}
-	if c.State == model.CritPassed || c.State == model.CritWaived {
-		stateUnmet(out, c.ID, "evidence", "evidence is not in the form \"text\" -- path:line",
-			fmt.Sprintf("rewrite %s evidence as \"text\" -- path:line", c.ID))
-		return
-	}
-	addFinding(out, codeFreeText, workspace.SevWarning, c.ID, "evidence",
-		"evidence is free text, not \"text\" -- path:line",
-		fmt.Sprintf("rewrite %s evidence as \"text\" -- path:line", c.ID))
 }
 
-// evidenceFormOK is the A7 form: ^"(.+)" -- ([^:]+):([1-9][0-9]*)$. It does
-// not read the file or resolve the line — that is GD-13's job.
+// evidenceFormOK is the A7 form: ^"(.+)" -- ([^:]+):([1-9][0-9]*)$. It shares
+// the parser with the resolver so the form test and the evidence gate cannot
+// drift apart; it still reads no file.
 func evidenceFormOK(s string) bool {
-	const sep = `" -- `
-	if !strings.HasPrefix(s, `"`) {
-		return false
-	}
-	end := strings.LastIndex(s, sep)
-	if end < 2 { // the quoted text must be non-empty
-		return false
-	}
-	rest := s[end+len(sep):]
-	colon := strings.LastIndex(rest, ":")
-	if colon <= 0 {
-		return false
-	}
-	path, line := rest[:colon], rest[colon+1:]
-	if path == "" || strings.Contains(path, ":") {
-		return false
-	}
-	if line == "" || line[0] < '1' || line[0] > '9' {
-		return false
-	}
-	for _, digit := range line[1:] {
-		if digit < '0' || digit > '9' {
-			return false
-		}
-	}
-	return true
+	_, ok := ParseEvidence(s)
+	return ok
 }
 
 func checkFeatures(items output.Items, out *[]workspace.Finding) {

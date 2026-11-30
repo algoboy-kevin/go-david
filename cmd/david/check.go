@@ -17,27 +17,28 @@ import (
 	"github.com/algoboy-kevin/go-david/internal/yamlio"
 )
 
-// newCheckFlagSet builds the flag set for `david check [--json] [--strict]`
-// (A8). `--rev`, `--diff` and `--format github` belong to later cards and are
-// deliberately not accepted here.
-func newCheckFlagSet() (*flag.FlagSet, *bool, *bool) {
+// newCheckFlagSet builds the flag set for
+// `david check [--json] [--strict] [--rev REF]` (A8). `--diff` and
+// `--format github` belong to later cards and are deliberately not accepted.
+func newCheckFlagSet() (*flag.FlagSet, *bool, *bool, *string) {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	showJSON := fs.Bool("json", false, "print one schema:1 JSON object")
 	strict := fs.Bool("strict", false, "exit 1 on any warning as well as any error")
-	return fs, showJSON, strict
+	rev := fs.String("rev", "", "resolve evidence at this git revision")
+	return fs, showJSON, strict, rev
 }
 
 // runCheck is the I/O half of the check verb: it is the only place in this
 // card that reads the workspace or writes to stdout/stderr. It returns the A8
 // exit code: 0 clean, 1 findings or a loader refusal, 2 cannot run.
 func runCheck(args []string, stdout, stderr io.Writer) int {
-	fs, showJSON, strict := newCheckFlagSet()
+	fs, showJSON, strict, rev := newCheckFlagSet()
 	for _, a := range args {
 		if a == "--help" || a == "-h" || a == "-help" {
 			fs.SetOutput(stdout)
 			fs.Usage = func() {
-				fmt.Fprintln(stdout, "usage: david check [--json] [--strict]")
+				fmt.Fprintln(stdout, "usage: david check [--json] [--strict] [--rev REF]")
 				fmt.Fprintln(stdout, "check references, duplicate IDs and dependency cycles")
 				fs.PrintDefaults()
 			}
@@ -53,6 +54,17 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 	if len(positional) != 0 {
 		fmt.Fprintf(stderr, "david check: takes no arguments, got %d\nfix: run david check [--json] [--strict]\n", len(positional))
 		return exitUsage
+	}
+
+	// Build the revision source before touching the workspace: an unknown rev
+	// or a missing git is exit 2, never a silent working-tree fallback (A6).
+	var gitSrc *gitSource
+	if *rev != "" {
+		gitSrc, err = newGitSource(".", *rev)
+		if err != nil {
+			fmt.Fprintf(stderr, "david check --rev %s: %v\nfix: install git or omit --rev\n", *rev, err)
+			return exitUsage
+		}
 	}
 
 	src, err := NewSource(".")
@@ -96,6 +108,20 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 	findings = append(findings, workspace.CheckCycles(idx)...)
 	findings = append(findings, gates.Check(items, cfg)...)
 	findings = append(findings, checkMissingSections(items, cfg)...)
+
+	// The evidence resolver is the only gate that needs a source: the working
+	// tree through Source, or one revision through a single git batch (A6).
+	var reader gates.LineReader = func(path string) ([]byte, bool) {
+		body, err := src.Read(path)
+		if err != nil {
+			return nil, false
+		}
+		return body, true
+	}
+	if gitSrc != nil {
+		reader = gitSrc.Read
+	}
+	findings = append(findings, gates.CheckEvidence(items, reader)...)
 	findings = workspace.SortFindings(findings)
 
 	errors, warnings := countFindings(findings)
