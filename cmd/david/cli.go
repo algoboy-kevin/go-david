@@ -219,6 +219,7 @@ func newRootCmd(stdout, stderr io.Writer) *cobra.Command {
 	root.SetIn(cliStdin)
 	root.AddCommand(
 		newCheckCmd(),
+		newDoctorCmd(),
 		newGraphCmd(),
 		newInitCmd(),
 		newListCmd(),

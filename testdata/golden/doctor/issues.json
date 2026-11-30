@@ -1,0 +1,1 @@
+{"schema":1,"command":"doctor","ok":true,"workspace_found":true,"root":".","schema_version":1,"docs_root":"docs","agents_block":"absent","git_remote":false,"unmanaged":[{"path":"docs/specs/reconnect-contract.md","id":"S1","kind":"S","front_matter":"id: S1\n"}],"duplicates":[{"id":"R14","files":["docs/requirements/R14-a.yaml","docs/requirements/R14-b.yaml"]}]}
