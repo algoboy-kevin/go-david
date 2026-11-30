@@ -37,6 +37,7 @@ const wantUsage = "david - manage a project's product documents as files\n" +
 	"  new         scaffold one item with the next free ID\n" +
 	"  next        print the next action, why, which files to read and the fixed steps\n" +
 	"  review      print pending reviews or one review's detail\n" +
+	"  set         change one item's state in place, after the state gate passes\n" +
 	"  show        print one item's detail or body\n" +
 	"  status      print the dashboard: counts, progress, reviews, next action and problems\n" +
 	"  sync        compare stored states with cards and print read-only proposals\n" +

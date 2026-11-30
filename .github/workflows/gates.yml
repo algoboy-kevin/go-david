@@ -10,7 +10,10 @@ name: gates
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    branches: [development, main]
+    # wave/* so a card PR into a wave branch is gated too: the children open
+    # their PRs against the wave branch, and without this line those PRs run no
+    # checks at all (found on wave 6: PR #39 reported "no checks").
+    branches: [development, main, "wave/**"]
   workflow_dispatch: {}
 
 permissions:

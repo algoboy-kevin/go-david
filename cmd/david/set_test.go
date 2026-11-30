@@ -440,3 +440,28 @@ func TestRunSetReplacesFileAtomically(t *testing.T) {
 		t.Errorf("mode changed: %v -> %v", before.Mode().Perm(), after.Mode().Perm())
 	}
 }
+
+// set must be reachable through the front door: GD-29 shipped the command and
+// its tests, but the registration in newRootCmd was never added, so the binary
+// answered `unknown command` for a verb the docs listed. This pins the wiring,
+// not the behaviour (set_test.go covers that).
+func TestRunSetIsReachable(t *testing.T) {
+	dir := newSetWorkspace(t)
+	t.Chdir(dir)
+	var out, errb bytes.Buffer
+	if code := run([]string{"set", "--help"}, &out, &errb); code != exitOK {
+		t.Fatalf("david set --help = %d, want %d (stderr %q)", code, exitOK, errb.String())
+	}
+	if !strings.Contains(out.String(), "state=") {
+		t.Errorf("set --help does not document the state= argument: %q", out.String())
+	}
+
+	out.Reset()
+	errb.Reset()
+	if code := run([]string{"set"}, &out, &errb); code != exitUsage {
+		t.Fatalf("david set with no args = %d, want %d", code, exitUsage)
+	}
+	if strings.Contains(errb.String(), "unknown command") {
+		t.Errorf("set is not registered on the root: %q", errb.String())
+	}
+}
