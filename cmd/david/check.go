@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -11,10 +12,8 @@ import (
 	"github.com/algoboy-kevin/go-david/internal/gates"
 	"github.com/algoboy-kevin/go-david/internal/model"
 	"github.com/algoboy-kevin/go-david/internal/output"
-	"github.com/algoboy-kevin/go-david/internal/source"
 	"github.com/algoboy-kevin/go-david/internal/template"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
-	"github.com/algoboy-kevin/go-david/internal/yamlio"
 )
 
 // newCheckFlagSet builds the flag set for
@@ -88,7 +87,19 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "david check: %v\nfix: run david check inside a git repository\n", err)
 		return exitUsage
 	}
-	if _, err := workspace.Find(src, "."); err != nil {
+	ws, err := workspace.Find(src, ".")
+	if err != nil {
+		// A config that exists but breaks an invariant is the lint target, not a
+		// missing setup: print every problem and its own fix, and do not tell the
+		// reader to run init over a config they already have.
+		var cfgErr *workspace.ConfigError
+		if errors.As(err, &cfgErr) {
+			for _, p := range cfgErr.Problems {
+				fmt.Fprintln(stderr, p.String())
+			}
+			fmt.Fprintln(stderr, "fix: correct .david/config.yaml, then run david check again")
+			return exitUsage
+		}
 		fmt.Fprintf(stderr, "david check: %v\nfix: run david init in this repository\n", err)
 		return exitUsage
 	}
@@ -102,16 +113,9 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 		}
 		return exitFindings
 	}
-	// workspace.Find's flat config parser does not populate RequiredSections.
-	// Decode the same file with yamlio into model.Config, as new.go does, so
-	// the section warnings below can use the config-driven rule.
-	cfg, configProbs := loadCheckConfig(src)
-	if len(configProbs) > 0 {
-		for _, p := range configProbs {
-			fmt.Fprintln(stderr, p.String())
-		}
-		return exitFindings
-	}
+	// workspace.Find decodes the whole config, required_sections included, so
+	// the section warnings below use the same config every other verb sees.
+	cfg := ws.Config
 
 	paths, err := src.List()
 	if err != nil {
@@ -240,20 +244,6 @@ func buildRefItems(items output.Items, files map[string][]string) []workspace.Re
 		})
 	}
 	return out
-}
-
-// loadCheckConfig decodes .david/config.yaml into model.Config with the strict
-// YAML loader. workspace.Find already checked the flat invariants, but its
-// parser cannot read nested required_sections; the command layer owns this
-// second decode, exactly as new.go does for its section warning.
-func loadCheckConfig(src source.Source) (model.Config, model.Problems) {
-	var cfg model.Config
-	data, err := src.Read(workspace.ConfigPath)
-	if err != nil {
-		return cfg, nil
-	}
-	_, probs := yamlio.Load(data, &cfg)
-	return cfg, probs
 }
 
 // checkMissingSections applies the config-driven required-section rule to each

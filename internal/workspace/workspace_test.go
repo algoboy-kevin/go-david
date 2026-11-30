@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"reflect"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/algoboy-kevin/go-david/internal/model"
@@ -290,5 +291,100 @@ agents_md: AGENTS.md
 				}
 			}
 		})
+	}
+}
+
+// TestLoadConfigRejectsUnknownKey pins KnownFields(true): the flat parser
+// silently accepted extra keys, so a typo such as docs_rot changed nothing.
+func TestLoadConfigRejectsUnknownKey(t *testing.T) {
+	cfg, probs := LoadConfig([]byte("schema_version: 1\ndocs_rot: docs\n"))
+	if len(probs) == 0 {
+		t.Fatalf("LoadConfig with an unknown key: problems = %v, want one naming docs_rot", probs)
+	}
+	found := false
+	for _, p := range probs {
+		if p.Field == "docs_rot" && strings.Contains(p.Message, "docs_rot") && p.Fix != "" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("LoadConfig with an unknown key: problems = %v, want a fix-carrying problem on docs_rot", probs)
+	}
+	if cfg.SchemaVersion != 1 {
+		t.Errorf("SchemaVersion = %d, want 1 even when another key is unknown", cfg.SchemaVersion)
+	}
+}
+
+// TestLoadConfigDecodeText pins the wording chosen for each yaml.v3 failure:
+// project wording for the three invariant keys and tabs, library wording for
+// unknown keys, duplicates and generic syntax errors. Every problem still
+// carries ConfigPath, a dotted key where one exists, and a fix.
+func TestLoadConfigDecodeText(t *testing.T) {
+	cases := []struct {
+		name    string
+		data    string
+		field   string
+		want    string
+		fixWant string // when set, the matching problem's Fix must contain this
+	}{
+		{"quoted version", "schema_version: \"1\"\n", "schema_version", `"1" is not an integer`, ""},
+		{"version list", "schema_version: [1]\n", "schema_version", "is not an integer", ""},
+		{"docs_root list", "schema_version: 1\ndocs_root:\n  - x\n", "docs_root", "must be a relative path string", ""},
+		{"status int", "schema_version: 1\nactive_card_statuses:\n  todo: 3\n", "active_card_statuses.todo", "must be a non-empty string", "quote the status name"},
+		{"status plain no", "schema_version: 1\nactive_card_statuses:\n  todo: no\n", "active_card_statuses.todo", "must be a non-empty string", "quote the status name"},
+		{"status empty", "schema_version: 1\nactive_card_statuses:\n  todo: \"\"\n", "active_card_statuses.todo", "must be a non-empty string", "give the card status a name"},
+		{"duplicate key", "schema_version: 1\nslug: a\nslug: b\n", "slug", `mapping key "slug" already defined`, "remove the duplicate key"},
+		{"unknown key", "schema_version: 1\ndocs_rot: docs\n", "docs_rot", "docs_rot", "remove or rename"},
+		{"tab indent", "schema_version: 1\nactive_card_statuses:\n	todo: Todo\n", "", "tab indentation is not allowed", ""},
+		{"bad flow syntax", "schema_version: 1\nslug: [unclosed\n", "", "did not find expected ',' or ']'", ""},
+		{"top-level list", "- a\n- b\n", "", "cannot unmarshal", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, probs := LoadConfig([]byte(tc.data))
+			if len(probs) == 0 {
+				t.Fatalf("LoadConfig problems = none, want a problem containing %q", tc.want)
+			}
+			found := false
+			for _, p := range probs {
+				if p.Path != ConfigPath || p.Fix == "" {
+					t.Errorf("problem %+v: want Path %q and a non-empty Fix", p, ConfigPath)
+				}
+				if p.Field == tc.field && strings.Contains(p.Message, tc.want) {
+					found = true
+					if tc.fixWant != "" && !strings.Contains(p.Fix, tc.fixWant) {
+						t.Errorf("problem %+v: Fix = %q, want it to contain %q", p, p.Fix, tc.fixWant)
+					}
+				}
+			}
+			if !found {
+				t.Fatalf("LoadConfig problems = %v, want field %q with message containing %q", probs, tc.field, tc.want)
+			}
+		})
+	}
+}
+
+// TestLoadConfigYAMLDecisions records the measured outcome for YAML structures
+// the old flat parser handled by accident. Multi-document files are refused;
+// an empty file is a missing schema_version (the "too old" refusal); anchors
+// and aliases decode with the library's default behaviour.
+func TestLoadConfigYAMLDecisions(t *testing.T) {
+	const alias = "schema_version: 1\ndocs_root: &d docs\nslug: *d\n"
+	if _, probs := LoadConfig([]byte(alias)); len(probs) != 0 {
+		t.Errorf("anchor/alias config problems = %v, want none (yaml.v3 default)", probs)
+	}
+
+	const multi = "schema_version: 1\n---\nschema_version: 2\n"
+	_, probs := LoadConfig([]byte(multi))
+	if len(probs) == 0 {
+		t.Fatalf("multi-document config problems = none, want a refusal")
+	}
+	if !strings.Contains(fmt.Sprint(probs), "one YAML document") {
+		t.Errorf("multi-document config problems = %v, want the one-document message", probs)
+	}
+
+	_, probs = LoadConfig(nil)
+	if len(probs) != 1 || probs[0].Field != "schema_version" || !strings.Contains(probs[0].Message, "too old") {
+		t.Errorf("empty config problems = %v, want one schema_version too-old problem", probs)
 	}
 }
