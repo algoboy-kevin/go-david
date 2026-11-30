@@ -2,7 +2,9 @@
 # Run through scripts/release.sh (or `make release` / `make snapshot`).
 version: 2
 
-project_name: go-david
+# The product is david; the repository is go-david. Archives must be named after
+# the product, because the install instructions and every issue report use that name.
+project_name: david
 
 builds:
   - id: david
