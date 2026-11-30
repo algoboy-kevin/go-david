@@ -18,7 +18,7 @@ sh scripts/install.sh --version 1.0.0 # a pinned release
 sh scripts/install.sh --dest ~/bin    # somewhere specific
 ```
 
-It downloads the archive for this OS and architecture, **verifies it against the release's `checksums.txt`**, installs the binary, and prints `david version`. Running it again is the update. `sh scripts/install.sh --help` lists the flags.
+It downloads the archive for this OS and architecture, **verifies it against the release's `checksums.txt`**, installs the binary, and prints `david version`. Running it again is the update. `sh scripts/install.sh --help` lists the flags; if it reports that the destination is not on `PATH`, see [macOS: get `david` on your PATH](#macos-get-david-on-your-path).
 
 ### 2. Prebuilt archive, by hand
 
@@ -73,6 +73,35 @@ david hook install                              # refuse a commit that fails dav
 ```
 
 `david version` prints `david v1.0.0 (<commit>) go1.26.5` — the commit is there so a bug report can name the exact build.
+
+## macOS: get `david` on your PATH
+
+`install.sh` puts the binary in a writable PATH directory when it can find one. If it cannot, or if you built from the repository yourself, this is the whole job — pick where the binary lives, then tell zsh about that directory.
+
+**Build from the repository and install to `~/bin`:**
+
+```sh
+git clone https://github.com/algoboy-kevin/go-david
+cd go-david
+make build                                   # ./david in the checkout
+mkdir -p ~/bin
+install -m 0755 david ~/bin/david
+```
+
+**Add that directory to your shell.** macOS `zsh` reads `~/.zshrc` for every interactive shell:
+
+```sh
+echo 'export PATH="$HOME/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc                              # or open a new terminal tab
+which david                                  # /Users/you/bin/david
+david version                                # david v1.0.0 (23c113e) go1.26.11
+```
+
+If you put the binary somewhere else, export that directory instead: `install.sh --dest ~/.local/bin` → `export PATH="$HOME/.local/bin:$PATH"`; `go install` → `export PATH="$(go env GOPATH)/bin:$PATH"`.
+
+**`~/.zshrc` versus `~/.zshenv`.** `~/.zshrc` is read by *interactive* shells, which covers your terminal and every agent that starts one. Non-interactive `sh -c` runs, cron jobs, and GUI apps launched from Finder do not read it. If something still cannot find `david` after `source ~/.zshrc`, put the same `export PATH=...` line in `~/.zshenv` instead — zsh reads that file for every shell, interactive or not.
+
+**Undo.** Remove the `export PATH` line from the file you added it to, then delete the binary (`rm ~/bin/david`). Nothing else is installed: no daemon, no config in `$HOME`, no completion file unless you asked for one.
 
 ## Updating
 
