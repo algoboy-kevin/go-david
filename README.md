@@ -33,6 +33,8 @@ Install (planned): `go install github.com/algoboy-kevin/go-david/cmd/david@lates
 ## Documents
 
 - [docs/PRD.md](docs/PRD.md): the product requirements for v1.0.0.
+- [CONTRIBUTING.md](CONTRIBUTING.md): branches, the pull-request rule, gates and Go conventions.
+- [AGENTS.md](AGENTS.md): the short rules for AI coding agents.
 
 ## License
 
