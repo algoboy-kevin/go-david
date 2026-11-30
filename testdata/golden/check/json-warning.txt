@@ -1,1 +1,1 @@
-{"schema":1,"command":"check","ok":false,"errors":0,"warnings":1,"findings":[{"code":"orphan_doc","severity":"warning","ref":"DOC7","file":"docs/supporting/DOC7.md","field":"","message":"current with no link","fix":"add a link to a requirement or delete the document"}]}
+{"schema":1,"command":"check","ok":true,"errors":0,"warnings":1,"findings":[{"code":"missing_section","severity":"warning","ref":"F8","file":"","field":"Decision","message":"body has no \"Decision\" section","fix":"add the \"Decision\" section"}]}

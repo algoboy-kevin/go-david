@@ -8,9 +8,13 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/algoboy-kevin/go-david/internal/gates"
 	"github.com/algoboy-kevin/go-david/internal/model"
 	"github.com/algoboy-kevin/go-david/internal/output"
+	"github.com/algoboy-kevin/go-david/internal/source"
+	"github.com/algoboy-kevin/go-david/internal/template"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
+	"github.com/algoboy-kevin/go-david/internal/yamlio"
 )
 
 // newCheckFlagSet builds the flag set for `david check [--json] [--strict]`
@@ -70,6 +74,16 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 		}
 		return exitFindings
 	}
+	// workspace.Find's flat config parser does not populate RequiredSections.
+	// Decode the same file with yamlio into model.Config, as new.go does, so
+	// the section warnings below can use the config-driven rule.
+	cfg, configProbs := loadCheckConfig(src)
+	if len(configProbs) > 0 {
+		for _, p := range configProbs {
+			fmt.Fprintln(stderr, p.String())
+		}
+		return exitFindings
+	}
 
 	paths, err := src.List()
 	if err != nil {
@@ -80,6 +94,8 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 	idx, findings := workspace.BuildIndex(refItems)
 	findings = append(findings, workspace.CheckRefs(idx)...)
 	findings = append(findings, workspace.CheckCycles(idx)...)
+	findings = append(findings, gates.Check(items, cfg)...)
+	findings = append(findings, checkMissingSections(items, cfg)...)
 	findings = workspace.SortFindings(findings)
 
 	errors, warnings := countFindings(findings)
@@ -164,6 +180,61 @@ func buildRefItems(items output.Items, files map[string][]string) []workspace.Re
 			Ref: d.ID, Kind: "DOC", File: next(d.ID), Links: d.Links,
 			SupersededBy: d.SupersededBy,
 		})
+	}
+	return out
+}
+
+// loadCheckConfig decodes .david/config.yaml into model.Config with the strict
+// YAML loader. workspace.Find already checked the flat invariants, but its
+// parser cannot read nested required_sections; the command layer owns this
+// second decode, exactly as new.go does for its section warning.
+func loadCheckConfig(src source.Source) (model.Config, model.Problems) {
+	var cfg model.Config
+	data, err := src.Read(workspace.ConfigPath)
+	if err != nil {
+		return cfg, nil
+	}
+	_, probs := yamlio.Load(data, &cfg)
+	return cfg, probs
+}
+
+// checkMissingSections applies the config-driven required-section rule to each
+// written item body. It calls the template package's pure rule instead of
+// reimplementing it. A missing section is always a warning, never an error.
+func checkMissingSections(items output.Items, cfg model.Config) []workspace.Finding {
+	var out []workspace.Finding
+	add := func(ref, section string) {
+		out = append(out, workspace.Finding{
+			Code: "missing_section", Severity: workspace.SevWarning,
+			Ref: ref, File: "", Field: section,
+			Message: fmt.Sprintf("body has no %q section", section),
+			Fix:     fmt.Sprintf("add the %q section", section),
+		})
+	}
+	for _, r := range items.Requirements {
+		for _, section := range template.MissingSections("R", []byte(r.Body), cfg.RequiredSections["R"]) {
+			add(r.ID, section)
+		}
+	}
+	for _, f := range items.Features {
+		for _, section := range template.MissingSections("F", []byte(f.Body), cfg.RequiredSections["F"]) {
+			add(f.ID, section)
+		}
+	}
+	for _, s := range items.Specs {
+		for _, section := range template.MissingSections("S", []byte(s.Body), cfg.RequiredSections["S"]) {
+			add(s.ID, section)
+		}
+	}
+	for _, v := range items.Reviews {
+		for _, section := range template.MissingSections("REV", []byte(v.Body), cfg.RequiredSections["REV"]) {
+			add(v.ID, section)
+		}
+	}
+	for _, d := range items.Documents {
+		for _, section := range template.MissingSections("DOC", []byte(d.Body), cfg.RequiredSections["DOC"]) {
+			add(d.ID, section)
+		}
 	}
 	return out
 }
