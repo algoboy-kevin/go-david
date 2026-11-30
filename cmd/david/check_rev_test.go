@@ -43,6 +43,7 @@ func newGitCheckRepo(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	writeTestFile(t, filepath.Join(dir, ".david", "config.yaml"), fullConfigYAML)
+	writeTestFile(t, filepath.Join(dir, "AGENTS.md"), currentAgentsFile())
 	writeTestFile(t, filepath.Join(dir, "docs", "requirements", "R14-a.yaml"), revRequirementYAML)
 	writeTestFile(t, filepath.Join(dir, "docs", "features", "F8-reconnect.md"), checkFeatureMD)
 	writeTestFile(t, filepath.Join(dir, "docs", "specs", "S4-contract.md"), checkSpecMD)

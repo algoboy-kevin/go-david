@@ -1,0 +1,2 @@
+error  agents_block_damaged  AGENTS.md  managed block markers are damaged: expected exactly one begin and one end marker in order  restore the david markers in AGENTS.md or run david init --force-agents-md
+check: 1 errors, 0 warnings
