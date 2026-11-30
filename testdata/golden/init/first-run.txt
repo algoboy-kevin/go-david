@@ -11,4 +11,5 @@ create  docs/features/
 create  docs/specs/
 create  docs/reviews/
 create  docs/supporting/
-init: 13 created, 0 skipped
+create  AGENTS.md
+init: 14 created, 0 skipped
