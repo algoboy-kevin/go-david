@@ -10,23 +10,26 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/algoboy-kevin/go-david/internal/block"
 	"github.com/algoboy-kevin/go-david/internal/ids"
 	"github.com/algoboy-kevin/go-david/internal/template"
 )
 
 const initHelp = `david init - create the workspace skeleton, idempotently
 
-usage: david init [--dry-run] [--docs-root PATH] [--yes] [--gates strict] [--no-agents-md]
+usage: david init [--dry-run] [--docs-root PATH] [--yes] [--gates strict] [--no-agents-md] [--force-agents-md]
 
-  --dry-run        print what would be created or skipped; write nothing
-  --docs-root PATH set docs_root in the config (default "docs")
-  --yes            write without a terminal confirmation
-  --gates strict    write approval_gates: [strict] into the config
-  --no-agents-md    accepted but changes nothing yet: GD-20 owns the managed
-                    AGENTS.md block, so this run never writes AGENTS.md or guides
+  --dry-run          print what would be created or skipped; write nothing
+  --docs-root PATH   set docs_root in the config (default "docs")
+  --yes              write without a terminal confirmation
+  --gates strict     write approval_gates: [strict] into the config
+  --no-agents-md     skip the managed AGENTS.md block entirely (GD-20 owns it)
+  --force-agents-md  refresh a hand-edited block instead of refusing it
 
 Existing files and directories are never moved or overwritten: they are skipped.
-When stdout is not a terminal and --yes is absent, init only previews.
+The managed block is the only text init changes inside an existing file; a
+hand-edited or damaged block is refused with a diff. When stdout is not a
+terminal and --yes is absent, init only previews.
 `
 
 // initStdoutIsTerminal answers whether the real stdout is a terminal. It is a
@@ -38,22 +41,24 @@ var initStdoutIsTerminal = func() bool {
 }
 
 type initFlags struct {
-	dryRun     *bool
-	docsRoot   *string
-	yes        *bool
-	gates      *string
-	noAgentsMD *bool
+	dryRun        *bool
+	docsRoot      *string
+	yes           *bool
+	gates         *string
+	noAgentsMD    *bool
+	forceAgentsMD *bool
 }
 
 func newInitFlagSet() (*flag.FlagSet, initFlags) {
 	fs := flag.NewFlagSet("init", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	return fs, initFlags{
-		dryRun:     fs.Bool("dry-run", false, "print the plan without writing"),
-		docsRoot:   fs.String("docs-root", "docs", "docs root written to the config"),
-		yes:        fs.Bool("yes", false, "write without a terminal confirmation"),
-		gates:      fs.String("gates", "", "approval-gate preset: strict"),
-		noAgentsMD: fs.Bool("no-agents-md", false, "accepted; changes nothing yet (GD-20 owns the block)"),
+		dryRun:        fs.Bool("dry-run", false, "print the plan without writing"),
+		docsRoot:      fs.String("docs-root", "docs", "docs root written to the config"),
+		yes:           fs.Bool("yes", false, "write without a terminal confirmation"),
+		gates:         fs.String("gates", "", "approval-gate preset: strict"),
+		noAgentsMD:    fs.Bool("no-agents-md", false, "skip the managed AGENTS.md block"),
+		forceAgentsMD: fs.Bool("force-agents-md", false, "refresh a hand-edited AGENTS.md block"),
 	}
 }
 
@@ -88,9 +93,8 @@ func runInit(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	if _, err := parseInterspersed(fs, args); err != nil {
-		return initUsage(stderr, err.Error(), "use david init [--dry-run] [--docs-root PATH] [--yes] [--gates strict]")
+		return initUsage(stderr, err.Error(), "use david init [--dry-run] [--docs-root PATH] [--yes] [--gates strict] [--no-agents-md] [--force-agents-md]")
 	}
-	_ = fl.noAgentsMD // accepted for compatibility; the managed block is GD-20.
 
 	var gates []string
 	switch *fl.gates {
@@ -139,7 +143,27 @@ func runInit(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	if *fl.dryRun || (!*fl.yes && !initStdoutIsTerminal()) {
+	blockName, note := initAgentsMDName(root)
+	if note != "" {
+		fmt.Fprintln(stdout, note)
+	}
+	blockPath := filepath.Join(root, filepath.FromSlash(blockName))
+	body := template.AgentsBlock()
+
+	preview := *fl.dryRun || (!*fl.yes && !initStdoutIsTerminal())
+	if preview {
+		if !*fl.noAgentsMD {
+			_, statErr := os.Stat(blockPath)
+			existed := statErr == nil
+			state, diff, err := previewBlock(blockPath, body, *fl.forceAgentsMD)
+			fmt.Fprintln(stdout, blockLine(state, blockName, existed, *fl.forceAgentsMD))
+			if diff != "" {
+				fmt.Fprint(stdout, diff)
+			}
+			if err != nil {
+				fmt.Fprintf(stderr, "david init: %v\n", err)
+			}
+		}
 		if !*fl.dryRun {
 			fmt.Fprintln(stdout, "fix: re-run with --yes to write")
 		}
@@ -147,6 +171,7 @@ func runInit(args []string, stdout, stderr io.Writer) int {
 	}
 
 	created, skipped := 0, 0
+	refused := false
 	for _, step := range plan {
 		if !step.create {
 			skipped++
@@ -175,10 +200,35 @@ func runInit(args []string, stdout, stderr io.Writer) int {
 		}
 		created++
 	}
+
+	if !*fl.noAgentsMD {
+		_, statErr := os.Stat(blockPath)
+		existed := statErr == nil
+		state, diff, err := applyBlock(blockPath, body, *fl.forceAgentsMD)
+		fmt.Fprintln(stdout, blockLine(state, blockName, existed, *fl.forceAgentsMD))
+		if diff != "" {
+			fmt.Fprint(stdout, diff)
+		}
+		if err != nil {
+			fmt.Fprintf(stderr, "david init: %v\n", err)
+		}
+		switch {
+		case state == block.StateOK:
+			skipped++
+		case blockRefused(state, *fl.forceAgentsMD):
+			refused, skipped = true, skipped+1
+		default:
+			created++
+		}
+	}
+
 	// The summary is printed on every run, including a no-op second run: a
 	// script that calls init always gets one machine-readable status line, and
 	// "init: 0 created, N skipped" is the honest answer to "did anything happen".
 	fmt.Fprintf(stdout, "init: %d created, %d skipped\n", created, skipped)
+	if refused {
+		return exitFindings
+	}
 	return exitOK
 }
 
