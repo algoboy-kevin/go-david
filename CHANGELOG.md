@@ -16,6 +16,7 @@ No release date: no tag exists yet. The entries below are the content of `wave/6
 
 ### Added
 
+- `set` verb: change one item's state in place, gate-checked and atomic, `--json` supported (GD-29).
 - `david` binary bootstrap: module, dispatcher and `version` command (GD-1).
 - Item model, state enumerations and problem values (GD-2).
 - Strict YAML and front-matter loader (GD-3).

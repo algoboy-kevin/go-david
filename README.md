@@ -59,6 +59,7 @@ The table is taken from `david --help` and `david <verb> --help` for this build.
 | `new` | scaffold one item with the next free ID | `--dry-run`, `--slug` |
 | `next` | print the next action, why, which files to read and the fixed steps | `--json`, `--limit`, `--phase` |
 | `review` | print pending reviews or one review's detail | `--json` |
+| `set` | change one item's state in place, after the state gate passes | `--json` |
 | `show` | print one item's detail or body | `--body`, `--json`, `--max-chars`, `--section` |
 | `status` | print the dashboard: counts, progress, reviews, next action and problems | `--json` |
 | `sync` | compare stored states with cards and print read-only proposals | `--cards`, `--json` |
@@ -71,6 +72,7 @@ The table is taken from `david --help` and `david <verb> --help` for this build.
 ## Where the docs live
 
 - [docs/PRD.md](docs/PRD.md): product requirements for v1.0.0.
+- [docs/json-contract.md](docs/json-contract.md): the exact `--json` shape of every read verb, for a UI plugin or any other consumer.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): package layout, library choices, state gates, commands and tests.
 - [docs/adoption.md](docs/adoption.md): the adoption measurement protocol.
 - `.david/guides/items.md`, `.david/guides/reviews.md`, `.david/guides/workflow.md`: written into your workspace by `david init`.

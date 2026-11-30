@@ -204,22 +204,21 @@ Item (the same keys for every kind):
 | `updated_at` | string or null | |
 | `links` | object | See below. |
 
-`links` for a requirement: `criteria` (`[]` of integer: the numeric part of
-each criterion ID, so `R14.1` appears as `14`), `criteria_passed` (integer),
-`criteria_total` (integer), `features` (`[]` integer), `specs` (`[]` integer).
+`links` for a requirement: `criteria` (`[]` of string: the full criterion ref,
+so `R14.1` and `R20.2` are exact), `criteria_passed` (integer),
+`criteria_total` (integer), `features` (`[]` integer), `specs` (`[]` integer —
+those kinds have no sub-index, so the number IS the ref).
 
 Example (`testdata/contract/list.json`, scenario: `list R` with R14 and
 R20):
 
 ```json
-{"command":"list","count":2,"items":[{"blocked":0,"blocked_reason":null,"body_chars":0,"hypothesis_ref":null,"id":14,"kind":"requirement","legacy":0,"links":{"criteria":[14],"criteria_passed":0,"criteria_total":1,"features":[8],"specs":[4]},"notes":null,"origin":null,"phase":"v0.2","prd_ref":null,"priority":"must","project":null,"rationale":"A dropped feed silently stops updates.","ref":"R14","statement":"The client reconnects when the socket drops.","status":"draft","status_reason":null,"superseded_by":null,"title":"Reconnect on feed drop","updated_at":null},{"blocked":0,"blocked_reason":null,"body_chars":0,"hypothesis_ref":null,"id":20,"kind":"requirement","legacy":0,"links":{"criteria":[20,20],"criteria_passed":2,"criteria_total":2,"features":[],"specs":[]},"notes":null,"origin":null,"phase":"","prd_ref":null,"priority":"should","project":null,"rationale":"Second rationale.","ref":"R20","statement":"Second statement.","status":"approved","status_reason":null,"superseded_by":null,"title":"Second requirement","updated_at":null}],"kind":"R","ok":true,"project":null,"schema":1}
+{"command":"list","count":2,"items":[{"blocked":0,"blocked_reason":null,"body_chars":0,"hypothesis_ref":null,"id":14,"kind":"requirement","legacy":0,"links":{"criteria":["R14.1"],"criteria_passed":0,"criteria_total":1,"features":[8],"specs":[4]},"notes":null,"origin":null,"phase":"v0.2","prd_ref":null,"priority":"must","project":null,"rationale":"A dropped feed silently stops updates.","ref":"R14","statement":"The client reconnects when the socket drops.","status":"draft","status_reason":null,"superseded_by":null,"title":"Reconnect on feed drop","updated_at":null},{"blocked":0,"blocked_reason":null,"body_chars":0,"hypothesis_ref":null,"id":20,"kind":"requirement","legacy":0,"links":{"criteria":["R20.1","R20.2"],"criteria_passed":2,"criteria_total":2,"features":[],"specs":[]},"notes":null,"origin":null,"phase":"","prd_ref":null,"priority":"should","project":null,"rationale":"Second rationale.","ref":"R20","statement":"Second statement.","status":"approved","status_reason":null,"superseded_by":null,"title":"Second requirement","updated_at":null}],"kind":"R","ok":true,"project":null,"schema":1}
 ```
 
-`links.criteria` for R20 is `[20,20]` because R20 has two criteria (R20.1
-and R20.2) and the recorded output carries the numeric part of each. That
-is the recorded behaviour; a consumer that needs the criterion refs should
-treat the array as a count-like list until the verb is changed (section 6
-and the open question in section 7).
+`links.criteria` for R20 is `["R20.1","R20.2"]`. An earlier build emitted the
+numeric part of each ID (`[20,20]`), which made the two criteria
+indistinguishable; changed before 1.0, while the shape is still free to move.
 
 ### 4.5 `next`
 
