@@ -139,13 +139,7 @@ func runCheckBody(fl *checkFlags, positional []string, stdout, stderr io.Writer)
 
 	// The evidence resolver and the block check read the same source: the
 	// working tree, or one revision through a single git batch (A6).
-	var reader gates.LineReader = func(path string) ([]byte, bool) {
-		body, err := src.Read(path)
-		if err != nil {
-			return nil, false
-		}
-		return body, true
-	}
+	var reader gates.LineReader = treeReader(src)
 	if gitSrc != nil {
 		reader = gitSrc.Read
 	}
@@ -155,20 +149,10 @@ func runCheckBody(fl *checkFlags, positional []string, stdout, stderr io.Writer)
 		fmt.Fprintf(stderr, "david check: list workspace: %v\nfix: check the workspace is readable\n", err)
 		return exitUsage
 	}
-	refItems := buildRefItems(items, itemFiles(paths))
-	idx, findings := workspace.BuildIndex(refItems)
-	findings = append(findings, workspace.CheckRefs(idx)...)
-	findings = append(findings, workspace.CheckCycles(idx)...)
-	findings = append(findings, gates.Check(items, cfg)...)
-	// A7's approval gate reads the same config. Blocked flags and blocked_work
-	// are already part of gates.Check (verified, not duplicated here).
-	findings = append(findings, gates.CheckApproval(items, cfg)...)
-	findings = append(findings, checkMissingSections(items, cfg)...)
-	findings = append(findings, checkGuideDrift(src)...)
-
-	findings = append(findings, gates.CheckEvidence(items, reader)...)
-	// A11's four block states are findings on the configured AgentsMD file.
-	findings = append(findings, checkAgentsBlock(reader, cfg)...)
+	// The workspace's own findings come from the shared assembler so status
+	// counts exactly what check renders (GD-46). Only check's extra modes --
+	// the git reader above and --diff below -- are added here.
+	_, findings := assembleFindings(items, cfg, paths, reader, src)
 
 	// --diff compares the merge-base side with the current working tree, so
 	// an uncommitted edit is seen exactly like a committed one. criterion_edited_to_pass
