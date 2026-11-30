@@ -1,0 +1,9 @@
+graph LR
+  F1["F1 Projects and store"]
+  F2["F2 Entities and validation"]
+  F3["F3 Links and feature graph"]
+  F4["F4 Trace, next, lint and PRD scan"]
+  F1 --> F2
+  F1 --> F3
+  F2 --> F4
+  F3 --> F4

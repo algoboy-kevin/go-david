@@ -44,12 +44,16 @@ type verb struct {
 // verbs returns the registered verbs, in the order they appear in usage.
 func verbs() []verb {
 	return []verb{
+		{Name: "graph", Summary: "print the feature dependency graph", RunExit: runGraphExit},
 		{Name: "list", Summary: "print one line per item", RunExit: runListExit},
 		{Name: "show", Summary: "print one item's detail or body", RunExit: runShowExit},
 		{Name: "validate", Summary: "check item files against their schema", Run: runValidate},
 		{Name: "version", Summary: "print the version", Run: runVersion},
 	}
 }
+
+// runGraphExit adapts graph to the dispatcher's env.
+func runGraphExit(e env, args []string) int { return runGraph(args, e.Stdout, e.Stderr) }
 
 // runListExit adapts an int-returning verb to the dispatcher's env.
 func runListExit(e env, args []string) int { return runList(args, e.Stdout, e.Stderr) }
