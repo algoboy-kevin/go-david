@@ -153,8 +153,8 @@ name: david
 docs_root: docs
 release_branch: development
 active_card_statuses:
-  todo: Todo
-  in progress: "In Progress"
+  in_progress: active
+  todo: active
 approval_gates:
   - owner
   - review
@@ -232,7 +232,7 @@ agents_md: AGENTS.md
 				if cfg.Slug != "go-david" || cfg.Name != "david" || cfg.ReleaseBranch != "development" || cfg.AgentsMD != "AGENTS.md" {
 					t.Errorf("scalar fields = %+v, want the values from the config", cfg)
 				}
-				want := map[string]string{"todo": "Todo", "in progress": "In Progress"}
+				want := map[string]string{"in_progress": "active", "todo": "active"}
 				if !reflect.DeepEqual(cfg.ActiveCardStatuses, want) {
 					t.Errorf("ActiveCardStatuses = %v, want %v", cfg.ActiveCardStatuses, want)
 				}
@@ -386,5 +386,25 @@ func TestLoadConfigYAMLDecisions(t *testing.T) {
 	_, probs = LoadConfig(nil)
 	if len(probs) != 1 || probs[0].Field != "schema_version" || !strings.Contains(probs[0].Message, "too old") {
 		t.Errorf("empty config problems = %v, want one schema_version too-old problem", probs)
+	}
+}
+
+// active_card_statuses maps a tracker status to the word active or inactive.
+// The vocabulary is enforced where the config is read, so `check`, `sync` and
+// `next` cannot disagree about what "active" means; a display name is a config
+// error with a fix, not a silently inactive card.
+func TestLoadConfigRefusesAWordOutsideTheMappingVocabulary(t *testing.T) {
+	cfg, probs := LoadConfig([]byte("schema_version: 1\nactive_card_statuses:\n  ready: \"In Progress\"\n  todo: active\n"))
+	if len(probs) == 0 {
+		t.Fatalf("LoadConfig accepted a display-name mapping; cfg.ActiveCardStatuses = %v", cfg.ActiveCardStatuses)
+	}
+	found := false
+	for _, p := range probs {
+		if p.Field == "active_card_statuses.ready" && strings.Contains(p.Message, "not a mapping word") && p.Fix != "" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("problems = %v, want one on active_card_statuses.ready with a fix", probs)
 	}
 }

@@ -1,0 +1,6 @@
+cards: 1 (1 cite an item)
+c2 (todo)  active  implies in_progress  cites R7 S4
+R7   in_progress = in_progress  c2 (todo)
+S4   draft  c2 (todo)  no implied state
+reconcile: 0 stored state newer than its card; 0 cards cite unknown items
+sync: 0 proposals, 0 writes

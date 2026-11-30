@@ -222,6 +222,11 @@ func checkConfigShape(doc *yaml.Node, probs *model.Problems, lines map[int]strin
 				}
 				if statusKey.Value == "" || statusVal.Value == "" {
 					add(full, "must be a non-empty string", `give the card status a name, such as "In Progress"`)
+					continue
+				}
+				if got := strings.TrimSpace(statusVal.Value); !strings.EqualFold(got, "active") && !strings.EqualFold(got, "inactive") {
+					add(full, fmt.Sprintf("%q is not a mapping word", got),
+						`use "active" or "inactive" - init writes in_progress: "active" and todo: "active"`)
 				}
 			}
 		}

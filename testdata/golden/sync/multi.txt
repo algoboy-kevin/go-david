@@ -1,0 +1,13 @@
+cards: 4 (3 cite an item)
+c1 (running)  active  implies in_progress  cites F8 R14
+c2 (todo)  active  implies -  cites S4
+c3 (done)  inactive  implies done, shipped, implemented  cites R20 F9 S7
+c4 (running)  active  implies -  cites no item
+F8   planned -> in_progress  c1 (running)
+R14  approved -> in_progress  c1 (running)
+S4   approved  c2 (todo)  no implied state
+R20  in_progress -> done  c3 (done)
+F9   in_progress -> shipped  c3 (done)
+S7   verified <- implemented  c3 (done)
+reconcile: 1 stored state newer than its card; 0 cards cite unknown items
+sync: 4 proposals, 0 writes

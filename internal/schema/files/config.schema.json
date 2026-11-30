@@ -34,7 +34,11 @@
     "active_card_statuses": {
       "type": "object",
       "additionalProperties": {
-        "type": "string"
+        "type": "string",
+        "enum": [
+          "active",
+          "inactive"
+        ]
       }
     },
     "approval_gates": {

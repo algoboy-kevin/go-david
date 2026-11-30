@@ -36,6 +36,7 @@ const wantUsage = "david - manage a project's product documents as files\n" +
 	"  next        print the next action, why, which files to read and the fixed steps\n" +
 	"  review      print pending reviews or one review's detail\n" +
 	"  show        print one item's detail or body\n" +
+	"  sync        compare stored states with cards and print read-only proposals\n" +
 	"  trace       print the connected tree for one item\n" +
 	"  validate    check item files against their schema\n" +
 	"  version     print the version\n" +
