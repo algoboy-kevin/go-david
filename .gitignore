@@ -1,0 +1,15 @@
+# Go
+/david
+/dist/
+*.test
+*.out
+coverage.*
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+
+# david derived cache (never committed)
+.david/state.json
+.david/state.lock
