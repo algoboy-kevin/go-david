@@ -1,0 +1,88 @@
+name: release
+
+# Releases are tag-driven: pushing a v* tag publishes the archives and checksums
+# to a GitHub release. workflow_dispatch runs the same build in snapshot mode and
+# uploads the artifacts to the run, so the pipeline can be proven without burning
+# a tag. All build settings live in .goreleaser.yaml; this file only wires the
+# events, the toolchain and the one ephemeral credential GoReleaser needs.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+# This workflow publishes, so it needs write access. gates.yml stays contents: read.
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: publish tagged release
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # GoReleaser needs the full tag/commit history for versioning and changelog.
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: check goreleaser config
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: '~> v2'
+          args: check
+
+      - name: publish release
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: '~> v2'
+          args: release --clean
+        env:
+          # The ephemeral token is the only credential; no long-lived secret is used.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  snapshot:
+    name: snapshot dry run
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      # Snapshot mode does not publish; keep the token read-only here.
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: check goreleaser config
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: '~> v2'
+          args: check
+
+      - name: build snapshot archives
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: '~> v2'
+          args: release --snapshot --clean
+
+      - name: upload snapshot archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: david-snapshot
+          path: |
+            dist/*.tar.gz
+            dist/checksums.txt
+          if-no-files-found: error

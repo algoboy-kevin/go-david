@@ -510,9 +510,11 @@ func JSON(items Items, opt Options) ([]byte, error) {
 	rendered := make([]any, 0, countItems(filtered))
 	for _, r := range filtered.Requirements {
 		passed, total := criteriaRatio(r.Criteria)
-		criteria := make([]int, 0, len(r.Criteria))
+		// Full criterion refs, not their numeric part: R20.1 and R20.2 both
+		// reduce to 20, so a consumer could not say WHICH criterion passed.
+		criteria := make([]string, 0, len(r.Criteria))
 		for _, c := range r.Criteria {
-			criteria = append(criteria, number(c.ID))
+			criteria = append(criteria, c.ID)
 		}
 		links := map[string]any{
 			"criteria":        criteria,
