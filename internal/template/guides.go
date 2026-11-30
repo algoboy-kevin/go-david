@@ -145,13 +145,17 @@ func GuideOutdated(files map[string][]byte) []GuideDrift {
 		if !ok {
 			continue
 		}
-		wantHash := GuideHash(GuideBody(want))
+		// A guide the workspace does not have is not drift: a repository created
+		// before the guides shipped has simply not adopted them, and init is the
+		// thing that writes them. Drift is an EXISTS-and-differs file, so check
+		// stays silent on a workspace that never had guides instead of warning
+		// three times about files the user cannot have edited.
 		got, present := files[name]
-		gotHash := ""
-		if present {
-			gotHash = GuideHash(GuideBody(got))
+		if !present {
+			continue
 		}
-		if !present || gotHash != wantHash {
+		wantHash := GuideHash(GuideBody(want))
+		if gotHash := GuideHash(GuideBody(got)); gotHash != wantHash {
 			out = append(out, GuideDrift{Name: name, WantHash: wantHash, GotHash: gotHash})
 		}
 	}

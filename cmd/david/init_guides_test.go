@@ -205,9 +205,10 @@ func TestCheckGuideDriftGolden(t *testing.T) {
 		{"hand edited", withFile(fresh, "reviews.md", handEdit), []string{
 			line("reviews.md", wantHash(handEdit), wantHash(fresh[".david/guides/reviews.md"])),
 		}},
-		{"deleted", withoutFile(fresh, "workflow.md"), []string{
-			line("workflow.md", "absent", wantHash(fresh[".david/guides/workflow.md"])),
-		}},
+		// Absence is not drift (see template.GuideOutdated): the golden-run
+		// workspace may predate the guides, and check stays silent about files
+		// the user never had.
+		{"deleted is not drift", withoutFile(fresh, "workflow.md"), nil},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

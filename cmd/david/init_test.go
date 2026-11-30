@@ -289,17 +289,18 @@ func TestRunInitDocsRootFlag(t *testing.T) {
 	}
 }
 
-// TestRunInitNoAgentsMDAccepted pins the flag's no-op behaviour: GD-20 owns
-// the managed block and GD-21 owns the guides, so this card writes neither.
+// TestRunInitNoAgentsMDAccepted pins the flag's scope: --no-agents-md suppresses
+// the managed block only. The guides are a separate feature (GD-21) controlled by
+// the absence rule, not by this flag, so init writes them regardless.
 func TestRunInitNoAgentsMDAccepted(t *testing.T) {
 	dir := newInitRepo(t)
 	var out, errb bytes.Buffer
 	if code := runInit([]string{"--yes", "--no-agents-md"}, &out, &errb); code != exitOK {
 		t.Fatalf("init --no-agents-md = %d (stderr %q)", code, errb.String())
 	}
-	for _, rel := range []string{"AGENTS.md", ".david/agents.md", ".david/guides/items.md"} {
+	for _, rel := range []string{"AGENTS.md", ".david/agents.md"} {
 		if _, err := os.Stat(filepath.Join(dir, filepath.FromSlash(rel))); !errors.Is(err, os.ErrNotExist) {
-			t.Errorf("GD-19 must not write %s (got %v)", rel, err)
+			t.Errorf("--no-agents-md must not write %s (got %v)", rel, err)
 		}
 	}
 }

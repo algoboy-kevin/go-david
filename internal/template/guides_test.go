@@ -133,7 +133,13 @@ func TestGuideOutdated(t *testing.T) {
 		{"crlf is normalised", crlf, nil},
 		{"older template", withOld, []GuideDrift{{Name: "items.md", WantHash: wantHash("items.md"), GotHash: GuideHash(oldBody)}}},
 		{"hand edited", withEdit, []GuideDrift{{Name: "reviews.md", WantHash: wantHash("reviews.md"), GotHash: GuideHash(GuideBody(edited))}}},
-		{"deleted", deleted, []GuideDrift{{Name: "workflow.md", WantHash: wantHash("workflow.md"), GotHash: ""}}},
+		// A missing guide is not drift. check cannot tell "the release predates
+		// the guides" from "someone deleted one", and the first case is every
+		// workspace created before v1.0: warning three times there is noise the
+		// user cannot act on. Deleting a guide is a doctor/repair question, not a
+		// check failure. A workspace-level adoption marker would make the two
+		// cases distinguishable; recorded on the card as future work.
+		{"deleted is not drift", deleted, nil},
 		{"unknown key ignored", withUnknown, nil},
 		{"fixed order", allStale, []GuideDrift{
 			{Name: "items.md", WantHash: wantHash("items.md"), GotHash: GuideHash(oldBody)},
