@@ -207,3 +207,44 @@ func TestTraceVerbAdapter(t *testing.T) {
 		t.Fatalf("runTraceExit stdout = %q", out.String())
 	}
 }
+
+// TestTraceIsRegistered closes the "unreachable verb" gap: trace must come from
+// verbs(), not from a direct call, or the shipped binary answers "unknown
+// command".
+func TestTraceIsRegistered(t *testing.T) {
+	found := false
+	for _, v := range verbs() {
+		if v.Name == "trace" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("verbs() does not register trace")
+	}
+}
+
+// TestTraceThroughDispatcher runs the verb the way a user does (run, not
+// runTrace) so the verb table, the exit code and stdout are all exercised.
+func TestTraceThroughDispatcher(t *testing.T) {
+	dir := newTraceWorkspace(t)
+	t.Chdir(dir)
+
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"trace", "R14"}, &stdout, &stderr)
+	if code != exitOK {
+		t.Fatalf("run(trace R14) = %d, want %d (stderr %q)", code, exitOK, stderr.String())
+	}
+	if !strings.HasPrefix(stdout.String(), "R14  draft  must  v0.2  Reconnect on feed drop\n") {
+		t.Errorf("trace R14 stdout = %q, want the compact root line first", stdout.String())
+	}
+
+	// An unknown ref is a finding on stdout, exit 1.
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"trace", "R99"}, &stdout, &stderr); code != exitFindings {
+		t.Fatalf("run(trace R99) = %d, want %d", code, exitFindings)
+	}
+	if !strings.Contains(stdout.String(), "R99") {
+		t.Errorf("trace R99 stdout = %q, want the ref named", stdout.String())
+	}
+}

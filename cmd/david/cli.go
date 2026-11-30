@@ -47,6 +47,7 @@ func verbs() []verb {
 		{Name: "graph", Summary: "print the feature dependency graph", RunExit: runGraphExit},
 		{Name: "list", Summary: "print one line per item", RunExit: runListExit},
 		{Name: "show", Summary: "print one item's detail or body", RunExit: runShowExit},
+		{Name: "trace", Summary: "print the connected tree for one item", RunExit: runTraceExit},
 		{Name: "validate", Summary: "check item files against their schema", Run: runValidate},
 		{Name: "version", Summary: "print the version", Run: runVersion},
 	}
