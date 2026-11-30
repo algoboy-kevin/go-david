@@ -44,6 +44,7 @@ type verb struct {
 // verbs returns the registered verbs, in the order they appear in usage.
 func verbs() []verb {
 	return []verb{
+		{Name: "check", Summary: "check references, duplicate IDs and dependency cycles", RunExit: runCheckExit},
 		{Name: "graph", Summary: "print the feature dependency graph", RunExit: runGraphExit},
 		{Name: "list", Summary: "print one line per item", RunExit: runListExit},
 		{Name: "show", Summary: "print one item's detail or body", RunExit: runShowExit},
