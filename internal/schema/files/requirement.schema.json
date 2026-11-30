@@ -33,14 +33,24 @@
     },
     "priority": {
       "type": "string",
-      "enum": ["must", "should", "could"]
+      "enum": [
+        "must",
+        "should",
+        "could"
+      ]
     },
     "phase": {
       "type": "string"
     },
     "state": {
       "type": "string",
-      "enum": ["draft", "approved", "in_progress", "done", "dropped"]
+      "enum": [
+        "draft",
+        "approved",
+        "in_progress",
+        "done",
+        "dropped"
+      ]
     },
     "state_reason": {
       "type": "string"
@@ -71,7 +81,12 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "text", "state", "evidence_level"],
+        "required": [
+          "id",
+          "text",
+          "state",
+          "evidence_level"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -82,20 +97,35 @@
           },
           "state": {
             "type": "string",
-            "enum": ["not_run", "passed", "failed", "waived"]
+            "enum": [
+              "not_run",
+              "passed",
+              "failed",
+              "waived"
+            ]
           },
           "evidence": {
             "type": "string"
           },
           "evidence_level": {
             "type": "string",
-            "enum": ["none", "unit", "integration", "staging", "production"]
+            "enum": [
+              "none",
+              "unit",
+              "integration",
+              "staging",
+              "production"
+            ]
           }
         }
       }
     },
     "body": {
       "type": "string"
+    },
+    "approval": {
+      "type": "string",
+      "pattern": "^REV[1-9][0-9]*$"
     }
   }
 }
