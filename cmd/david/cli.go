@@ -221,6 +221,7 @@ func newRootCmd(stdout, stderr io.Writer) *cobra.Command {
 		newGraphCmd(),
 		newInitCmd(),
 		newListCmd(),
+		newNextCmd(),
 		newNewCmd(),
 		newReviewCmd(),
 		newShowCmd(),

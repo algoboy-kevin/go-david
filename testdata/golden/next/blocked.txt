@@ -1,0 +1,7 @@
+action: blocked
+item: -
+why: No eligible requirement: R14 (blocked: waiting on vendor); R20 (blocked: awaiting scope decision); R21 (needs R99 is missing).
+read: -
+steps: Resolve the listed pending reviews or dependency gaps.
+requires_approval: false
+blocked: R14 (blocked: waiting on vendor), R20 (blocked: awaiting scope decision), R21 (needs R99 is missing)

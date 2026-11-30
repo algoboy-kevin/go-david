@@ -1,0 +1,7 @@
+action: implement
+item: R14 Reconnect on feed drop   (requirement R14, spec S4 approved)
+why: R14 is approved, S4 is approved, F3 (feature) is shipped, no pending review blocks it.
+read: docs/requirements/R14-reconnect-on-feed-drop.yaml docs/specs/S4-reconnect-contract.md
+steps: Implement S4; add tests; set criteria to passed with evidence only when checks pass; run david validate and david check.
+requires_approval: false
+blocked: -
