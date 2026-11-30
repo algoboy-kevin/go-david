@@ -29,6 +29,11 @@ const (
 	stepBlocked           = "Resolve the listed pending reviews or dependency gaps."
 )
 
+// stepDefineFlatTemplate is the no-features variant of stepDefineTemplate. It
+// is added beside it, never in place of it, so the with-features surface stays
+// byte-identical.
+const stepDefineFlatTemplate = "Write the statement, rationale and one criterion in docs/requirements/R14-*.yaml; run david validate <file>."
+
 // Action names from the A8 table.
 const (
 	ActionUserReview = "user_review"
@@ -423,7 +428,7 @@ func Decide(in Input, opt Options) ([]Result, error) {
 		}
 		out = append(out, Result{
 			Action: act, Item: item, Why: why,
-			Read: []string{}, Steps: stepFor(act, "", "", ""),
+			Read: []string{}, Steps: stepFor(act, "", "", "", len(in.Features) == 0),
 			RequiresApproval: false, Blocked: blocked,
 		})
 	}
@@ -447,6 +452,7 @@ func reviewResult(in Input, ref string, reviews []model.ReviewItem, blocked []st
 
 func requirementResult(in Input, c candidate, blocked []string) Result {
 	r := c.req
+	flat := len(in.Features) == 0
 	reads := pathsFor(in, r.ID)
 	if c.spec != nil {
 		for _, p := range pathsFor(in, c.spec.ID) {
@@ -472,13 +478,17 @@ func requirementResult(in Input, c candidate, blocked []string) Result {
 	if c.spec != nil {
 		sid = c.spec.ID
 	}
-	step := stepFor(c.situation, rid, sid, file)
+	step := stepFor(c.situation, rid, sid, file, flat)
 
 	var why []string
 	why = append(why, fmt.Sprintf("%s is %s", r.ID, r.State))
 	switch c.situation {
 	case ActionDefine:
-		why = append(why, "a statement, rationale, criterion and feature link are needed")
+		if flat {
+			why = append(why, "a statement, rationale and criterion are needed")
+		} else {
+			why = append(why, "a statement, rationale, criterion and feature link are needed")
+		}
 	case ActionSpecify:
 		why = append(why, "no approved spec is linked")
 	case ActionImplement:
@@ -509,12 +519,18 @@ func requirementResult(in Input, c candidate, blocked []string) Result {
 	}
 }
 
-func stepFor(act, rid, sid, file string) string {
+// stepFor renders the fixed A8 step text. flat selects the draft variant for
+// a workspace with no features; it has no effect on the other situations.
+func stepFor(act, rid, sid, file string, flat bool) string {
 	switch act {
 	case ActionUserReview:
 		return strings.Replace(stepReviewTemplate, "REV3", rid, 1)
 	case ActionDefine:
-		s := strings.Replace(stepDefineTemplate, "R14", rid, 1)
+		tmpl := stepDefineTemplate
+		if flat {
+			tmpl = stepDefineFlatTemplate
+		}
+		s := strings.Replace(tmpl, "R14", rid, 1)
 		return strings.Replace(s, "<file>", file, 1)
 	case ActionSpecify:
 		s := strings.Replace(stepSpecifyTemplate, "S4", sid, 1)

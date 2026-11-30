@@ -241,7 +241,7 @@ check: 0 errors, 2 warnings
 
 The reference `list A` (one line per criterion) is superseded: criteria are nested and appear under `show R14` `[READ: PRD section 6 rule 2]`. `graph` emits Mermaid `graph LR` with one node and one edge per line; `--critical` emits `critical path (N): F1 -> F2 -> ...`. `trace REF` prints requirement, feature, criteria, spec, code paths and evidence locations as an indented tree. `show REF --body --section H` slices a Markdown body by heading, fence-aware, bounded by `--max-chars`. The fixed step texts are in the action table below.
 
-`next` rule order and tie-breaks: (1) a pending review that requires approval and blocks the top candidate forces `user_review`; (2) among eligible items, priority `must` > `should` > `could`; (3) then lowest numeric ID; (4) then situation rules in table order. Inputs are item states, links, `needs`, priority, phase, `blocked` and review states `[READ: PRD section 9]`.
+`next` rule order and tie-breaks: (1) a pending review that requires approval and blocks the top candidate forces `user_review`; (2) among eligible items, priority `must` > `should` > `could`; (3) then lowest numeric ID; (4) then situation rules in table order. Inputs are item states, links, `needs`, priority, phase, `blocked` and review states `[READ: PRD section 9]`. When the workspace contains no features at all, a draft requirement is ready on statement, rationale and one criterion instead of a feature link; with any feature present the rule below is unchanged `[GD-44]`.
 
 | Situation | Action | Fixed step text |
 |---|---|---|
@@ -252,6 +252,8 @@ The reference `list A` (one line per criterion) is superseded: criteria are nest
 | R `in_progress`, a criterion `not_run` | `verify` | Run the checks for each not_run criterion; record evidence; run david validate and david check. |
 | R `in_progress`, all criteria passed or waived | `close` | Set R14 state to done only when every criterion is passed or waived; run david check. |
 | nothing eligible | `done` or `blocked` | All eligible items are done; review david status. / Resolve the listed pending reviews or dependency gaps. |
+
+For a workspace with no features, `define` uses the flat step text `Write the statement, rationale and one criterion in docs/requirements/R14-*.yaml; run david validate <file>.` instead; the text in the table above stays byte-identical whenever any feature exists `[GD-44]`.
 
 `status` prints counts by kind and state, computed progress per feature and per phase, pending reviews by severity, the next action and the validate/check problem counts `[READ: PRD section 9]`. `review` prints pending items by severity with recommendation and what each blocks `[READ: PRD section 8]`. `doctor` is read-only: workspace found, schema version, docs root, block state, unmanaged Markdown with the front matter each would need, duplicate IDs, git remote present `[READ: PRD section 10]`.
 
