@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/algoboy-kevin/go-david/internal/gates"
 	"github.com/algoboy-kevin/go-david/internal/status"
 	"github.com/algoboy-kevin/go-david/internal/validate"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
@@ -112,35 +111,11 @@ func runStatusBody(fl *statusFlags, positional []string, stdout, stderr io.Write
 		}
 	}
 
-	// The check count is the same finding stream check renders: index, refs,
-	// cycles, state gates, approval gates, required sections, the AGENTS.md
-	// block and evidence resolution. --rev and --diff are not status flags, so
-	// those two optional passes are the only parts of check absent here.
-	idx, findings := workspace.BuildIndex(buildRefItems(items, itemFiles(paths)))
-	findings = append(findings, workspace.CheckRefs(idx)...)
-	findings = append(findings, workspace.CheckCycles(idx)...)
-	findings = append(findings, gates.Check(items, ws.Config)...)
-	findings = append(findings, gates.CheckApproval(items, ws.Config)...)
-	findings = append(findings, checkMissingSections(items, ws.Config)...)
-	// The managed block is part of check's stream (A11). It is easy to forget
-	// here because it is the only finding that reads a file outside the items,
-	// and forgetting it made `status` print 0 warnings where `check` printed 1 -
-	// the two verbs disagreeing about the same workspace.
-	findings = append(findings, checkAgentsBlock(func(path string) ([]byte, bool) {
-		body, readErr := src.Read(path)
-		if readErr != nil {
-			return nil, false
-		}
-		return body, true
-	}, ws.Config)...)
-	findings = append(findings, gates.CheckEvidence(items, func(path string) ([]byte, bool) {
-		body, readErr := src.Read(path)
-		if readErr != nil {
-			return nil, false
-		}
-		return body, true
-	})...)
-	findings = workspace.SortFindings(findings)
+	// The check count is check's own stream: both verbs call the same
+	// assembler, so a gate added there cannot be missing here (GD-46).
+	// --rev and --diff are not status flags, so those two optional passes are
+	// the only parts of check absent.
+	idx, findings := assembleFindings(items, ws.Config, paths, treeReader(src), src)
 	checkErrors, checkWarnings := countFindings(findings)
 
 	rep, err := status.Build(status.Input{
