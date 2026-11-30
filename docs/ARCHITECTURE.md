@@ -372,7 +372,9 @@ The same tree read as 800 git blobs `[PROBED: A6]`; file creation of the 800 fil
 
 `file` reported the two Linux binaries as `statically linked` ELF and the two macOS binaries as Mach-O arm64 and x86_64 `[PROBED]`. The release script itself has not been run against the real module: `UNKNOWN` `[UNVERIFIED]`.
 
-**Cost.** A hand-written script must be kept in step with the version stamping and checksum layout; no automatic changelog. Continuous integration, branch protection and release automation are deliberately **deferred** tasks in `tasks.json` and are not designed here .
+**Cost.** A hand-written script must be kept in step with the version stamping and checksum layout; no automatic changelog. Continuous integration, branch protection and release automation were originally listed as deferred tasks in `tasks.json`; release automation is now designed below.
+
+**Release automation (GD-34).** Releases are **tag-driven**: pushing a `v*` tag runs `.github/workflows/release.yml`, which checks the config (`goreleaser check`) and then runs `goreleaser release --clean` through `goreleaser/goreleaser-action@v6`, attaching the four archives and `checksums.txt` to the GitHub release. No long-lived secret is required — only the ephemeral `GITHUB_TOKEN` with `contents: write`, granted to that workflow alone (`gates.yml` keeps `contents: read`). A `workflow_dispatch` run builds the same targets in `--snapshot --clean` mode and uploads the archives plus checksums as a run artifact, so the pipeline can be proven without cutting a tag. **Signing, notarisation, a Homebrew tap and package-manager publishing remain out of scope for 1.0.**
 
 ---
 
