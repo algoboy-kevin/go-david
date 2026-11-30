@@ -1,0 +1,7 @@
+S4  approved  Reconnect contract
+  requirement: R14  draft  Reconnect on feed drop
+  feature: F8  planned  Feed reconnect
+  paths:
+    internal/net/reconnect.go
+  evidence locations:
+    internal/net/reconnect.go:41
