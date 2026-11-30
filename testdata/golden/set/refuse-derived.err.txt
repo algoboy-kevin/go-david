@@ -1,0 +1,2 @@
+david set: docs/specs/S1-contract.md: state: verified is derived: it needs every linked criterion passed or waived
+fix: pass or waive the criteria of the linked requirements, then run david check; set does not write verified
