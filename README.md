@@ -72,6 +72,7 @@ The table is taken from `david --help` and `david <verb> --help` for this build.
 ## Where the docs live
 
 - [docs/PRD.md](docs/PRD.md): product requirements for v1.0.0.
+- [skills/product-workflow/SKILL.md](skills/product-workflow/SKILL.md): the product workflow as an installable agent skill (init once, per version, per task).
 - [docs/json-contract.md](docs/json-contract.md): the exact `--json` shape of every read verb, for a UI plugin or any other consumer.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): package layout, library choices, state gates, commands and tests.
 - [docs/adoption.md](docs/adoption.md): the adoption measurement protocol.
