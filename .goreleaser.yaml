@@ -1,0 +1,38 @@
+# GoReleaser v2 configuration for the david release binaries.
+# Run through scripts/release.sh (or `make release` / `make snapshot`).
+version: 2
+
+project_name: go-david
+
+builds:
+  - id: david
+    binary: david
+    main: ./cmd/david
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - arm64
+      - amd64
+    ldflags:
+      - -s -w
+      - -X main.linkerVersion={{.Version}}
+
+archives:
+  - id: david
+    ids:
+      - david
+    formats:
+      - tar.gz
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  disable: true

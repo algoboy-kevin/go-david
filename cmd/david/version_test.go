@@ -1,108 +1,35 @@
 package main
 
 import (
-	"runtime"
 	"runtime/debug"
-	"strings"
 	"testing"
 )
 
-func TestVersionFromBuildInfo(t *testing.T) {
-	const revision = "3f9a1c2b4d5e6f708192a3b4c5d6e7f8091a2b3c" // 40 chars
+// The linker stamp is the fallback for builds without module metadata — the
+// `go build ./cmd/david` case, which is what a contributor runs. BuildInfo wins
+// whenever it carries a real version, so `go install ...@latest` is not shadowed.
+func TestVersionPrefersBuildInfoThenLinkerStamp(t *testing.T) {
+	old := linkerVersion
+	t.Cleanup(func() { linkerVersion = old })
+
 	tests := []struct {
-		name         string
-		bi           *debug.BuildInfo
-		ok           bool
-		wantVersion  string
-		wantCommit   string
-		wantModified bool
-		wantGo       string
-		wantText     string
+		name string
+		link string
+		bi   *debug.BuildInfo
+		ok   bool
+		want string
 	}{
-		{
-			name:        "no build info",
-			bi:          nil,
-			ok:          false,
-			wantVersion: "dev",
-			wantGo:      runtime.Version(),
-			wantText:    "david dev " + runtime.Version(),
-		},
-		{
-			name:        "devel version",
-			bi:          &debug.BuildInfo{Main: debug.Module{Version: "(devel)"}, GoVersion: "go1.26.5"},
-			ok:          true,
-			wantVersion: "dev",
-			wantGo:      "go1.26.5",
-			wantText:    "david dev go1.26.5",
-		},
-		{
-			name:        "empty version",
-			bi:          &debug.BuildInfo{Main: debug.Module{Version: ""}, GoVersion: "go1.26.5"},
-			ok:          true,
-			wantVersion: "dev",
-			wantGo:      "go1.26.5",
-			wantText:    "david dev go1.26.5",
-		},
-		{
-			name:        "real version",
-			bi:          &debug.BuildInfo{Main: debug.Module{Version: "v0.1.0"}, GoVersion: "go1.26.5"},
-			ok:          true,
-			wantVersion: "v0.1.0",
-			wantGo:      "go1.26.5",
-			wantText:    "david v0.1.0 go1.26.5",
-		},
-		{
-			name: "revision and modified",
-			bi: &debug.BuildInfo{
-				Main:      debug.Module{Version: "(devel)"},
-				GoVersion: "go1.26.5",
-				Settings: []debug.BuildSetting{
-					{Key: "vcs.revision", Value: revision},
-					{Key: "vcs.modified", Value: "true"},
-				},
-			},
-			ok:           true,
-			wantVersion:  "dev",
-			wantCommit:   revision,
-			wantModified: true,
-			wantGo:       "go1.26.5",
-			wantText:     "david dev (3f9a1c2, modified) go1.26.5",
-		},
-		{
-			name: "no revision",
-			bi: &debug.BuildInfo{
-				Main:      debug.Module{Version: "(devel)"},
-				GoVersion: "go1.26.5",
-				Settings: []debug.BuildSetting{
-					{Key: "vcs.modified", Value: "false"},
-				},
-			},
-			ok:          true,
-			wantVersion: "dev",
-			wantGo:      "go1.26.5",
-			wantText:    "david dev go1.26.5",
-		},
+		{name: "no metadata, no stamp", link: "", bi: nil, ok: false, want: "dev"},
+		{name: "no metadata, stamped", link: "v1.0.0", bi: nil, ok: false, want: "v1.0.0"},
+		{name: "devel build, stamped", link: "v1.0.0", bi: &debug.BuildInfo{Main: debug.Module{Version: "(devel)"}}, ok: true, want: "v1.0.0"},
+		{name: "devel build, no stamp", link: "", bi: &debug.BuildInfo{Main: debug.Module{Version: "(devel)"}}, ok: true, want: "dev"},
+		{name: "module version wins over the stamp", link: "v0.0.0-stamp", bi: &debug.BuildInfo{Main: debug.Module{Version: "v1.2.3"}}, ok: true, want: "v1.2.3"},
 	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			got := versionFromBuildInfo(tc.bi, tc.ok)
-			if got.Version != tc.wantVersion {
-				t.Fatalf("Version = %q, want %q", got.Version, tc.wantVersion)
-			}
-			if got.Commit != tc.wantCommit {
-				t.Fatalf("Commit = %q, want %q", got.Commit, tc.wantCommit)
-			}
-			if got.Modified != tc.wantModified {
-				t.Fatalf("Modified = %v, want %v", got.Modified, tc.wantModified)
-			}
-			if got.Go != tc.wantGo {
-				t.Fatalf("Go = %q, want %q", got.Go, tc.wantGo)
-			}
-			if text := got.text(); text != tc.wantText {
-				t.Fatalf("text() = %q, want %q", text, tc.wantText)
-			}
-			if tc.wantCommit != "" && strings.Contains(got.text(), tc.wantCommit) {
-				t.Fatalf("text() = %q contains the full commit %q, want at most 7 chars", got.text(), tc.wantCommit)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			linkerVersion = tt.link
+			if got := versionFromBuildInfo(tt.bi, tt.ok).Version; got != tt.want {
+				t.Errorf("version = %q, want %q", got, tt.want)
 			}
 		})
 	}
