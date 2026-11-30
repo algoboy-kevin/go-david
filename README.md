@@ -10,41 +10,140 @@ Coding agents navigate a repository by reading its files. Product knowledge kept
 
 ## Install
 
+### 1. Prebuilt binary (recommended)
+
+Each release publishes four archives and one checksum file:
+
+```
+david_1.0.0_darwin_arm64.tar.gz    david_1.0.0_linux_arm64.tar.gz
+david_1.0.0_darwin_amd64.tar.gz    david_1.0.0_linux_amd64.tar.gz
+checksums.txt
+```
+
+```sh
+VERSION=1.0.0
+OS=$(uname -s | tr '[:upper:]' '[:lower:]')     # darwin or linux
+ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+BASE="https://github.com/algoboy-kevin/go-david/releases/download/v$VERSION"
+
+curl -fsSLO "$BASE/david_${VERSION}_${OS}_${ARCH}.tar.gz"
+curl -fsSLO "$BASE/checksums.txt"
+shasum -a 256 -c checksums.txt --ignore-missing    # sha256sum -c on Linux
+tar -xzf "david_${VERSION}_${OS}_${ARCH}.tar.gz"
+sudo install -m 0755 david /usr/local/bin/david
+david version
+```
+
+The binary is static (`CGO_ENABLED=0`), so it runs on a stock macOS or glibc Linux with nothing else installed.
+
+### 2. Go toolchain
+
 Requires Go 1.26 or newer (the floor set by the `go` line in `go.mod`).
 
 ```sh
-go install github.com/algoboy-kevin/go-david/cmd/david@latest
+go install github.com/algoboy-kevin/go-david/cmd/david@v1.0.0
 ```
 
-From a checkout, for a local binary:
+`@latest` also works once a release is tagged. The binary lands in `$(go env GOPATH)/bin`; make sure that directory is on `PATH`.
+
+### 3. From a checkout
 
 ```sh
-make build              # writes ./david (GOFLAGS=-mod=readonly go build -o david ./cmd/david)
+git clone https://github.com/algoboy-kevin/go-david
+cd go-david
+make build          # writes ./david (GOFLAGS=-mod=readonly go build -o david ./cmd/david)
+make test           # the gates CI runs: gofmt, vet, build, go test -race
 ```
 
-Release binaries for macOS and Linux on arm64 and amd64 are built by GoReleaser through `scripts/release.sh`. A local snapshot of all four targets needs `goreleaser` on your PATH:
+### 4. Shell completion and the pre-commit hook (optional)
 
 ```sh
-scripts/release.sh --snapshot
+david completion zsh > "${fpath[1]}/_david"     # bash, zsh, fish, powershell
+david hook install                              # refuse a commit that fails david check
 ```
 
-No release has been tagged yet, so `@latest` has no release to resolve to until the first tag is cut.
+`david version` prints `david v1.0.0 (<commit>) go1.26.5` — the commit is there so a bug report can name the exact build.
 
-## The 60-second path
+## Quickstart: your first workspace
+
+Run this inside the repository you want to describe. Nothing leaves the machine.
 
 ```sh
-david init                 # .david/ config and schemas, docs skeleton, guides, AGENTS.md block
-# edit docs/requirements/R1-*.yaml: write the statement, a criterion and a feature link
-david validate             # each file against its schema
-david check                # links, duplicate IDs, cycles, state gates
-david next                 # the one next action, why, and which files to read
+cd my-project
+david init
 ```
 
-`david new R "Reconnect on feed drop"` scaffolds the next free requirement ID. `init` never overwrites an existing file, and `--dry-run` previews what it would write.
+`init` writes `.david/config.yaml`, `.david/schema/*.json`, `.david/guides/*.md`, empty `docs/{requirements,features,specs,reviews,supporting}/` and one managed block in `AGENTS.md`. It never overwrites a file that exists; `--dry-run` prints what it would do, `--no-agents-md` skips the block, and `--docs-root` moves the docs tree.
+
+Then create your first requirement and read what it asks for:
+
+```sh
+david new R "Reconnect when the feed drops"
+# created docs/requirements/R1-reconnect-when-the-feed-drops.yaml
+
+david show R1
+```
+
+Edit the file — a requirement is a statement, a rationale and one or more criteria. Evidence is a **quoted line plus `file:line` at a named revision**; the word `passed` on its own is never evidence:
+
+```yaml
+statement: The client reconnects within 5 s when the feed drops.
+rationale: A silent drop leaves the viewer on a frozen picture.
+criteria:
+  - id: R1.1
+    text: reconnects within 5 s of a drop
+    state: passed
+    evidence: 'if r.attempts < 3 { -- internal/feed/reconnect_test.go:48'
+```
+
+Now run the loop. This is the whole product:
+
+```sh
+david validate     # every file against its schema; each problem names the field and the fix
+david check        # references, duplicate ids, cycles, state gates, evidence that does not resolve
+david status       # counts per kind, progress per phase, pending reviews, the next action, problems
+david next         # the one next action, why it is next, and which files to read
+```
+
+Exit codes are the same everywhere: **0** nothing to report, **1** findings (validate/check) or "not clean" (status), **2** a usage or configuration error. That makes every verb usable in CI without parsing text.
+
+When the work is done, move the item on — `david set` is the only way a state changes, and it refuses a state the gates have not earned:
+
+```sh
+david set R1 state=approved
+david set R1 state=done          # refused unless every criterion is passed or waived
+```
+
+Commit `.david/` and `docs/` with the code. That is the entire setup: a teammate or an agent clones the repository and has the same product model, with no service to reach.
+
+## Day to day
+
+Three moments, and nothing else:
+
+| Moment | Command | What it settles |
+|---|---|---|
+| Once per repository | `david init` | the workspace, the schemas and the AGENTS.md block |
+| Once per version | `david list --phase v1.1`, `david graph`, `david review` | which requirements belong to the release, what depends on what, which decisions are open |
+| Every task | `david next` → edit files → `david validate` → `david check` → `david set` | one card, one state change, one decision recorded |
+
+`david status --json` and `david next --json` are what an agent loop should call: the envelope carries the action, the reason, the files to read and the problems, in a shape documented in [docs/json-contract.md](docs/json-contract.md).
+
+```sh
+david status --json | jq -r '.next.action, .next.item'   # the same envelope as next, plus counts
+david next --json | jq -r '.actions[0].steps'
+david check --json --strict | jq '.findings[] | "\(.severity) \(.code) \(.ref)"'
+```
+
+Two rules that save time:
+
+- **Read the files, not your memory.** `list`, `show` and `trace` are conveniences over `grep`; the YAML is the truth.
+- **Never write `verified`.** It is derived by `david check` from the evidence, and `set` refuses it; the same holds for any state a gate decides.
+
+Optional: `david sync --cards cards.json` compares the states in `.david` with an external card file and prints proposals — it is read-only and always reports `writes: 0`, so a tracker can be driven from the repository without giving david write access to it.
 
 ## Commands
 
-The table is taken from `david --help` and `david <verb> --help` for this build. Every verb also accepts `-h, --help`.
+The table is taken from `david --help` and `david <verb> --help` for this build. Every verb accepts `-h, --help`, and every read verb accepts `--json`.
 
 | Verb | What it does | Flags |
 |---|---|---|
@@ -67,7 +166,7 @@ The table is taken from `david --help` and `david <verb> --help` for this build.
 | `validate` | check item files against their schema | `--format`, `--json` |
 | `version` | print the version | `--json` |
 
-`set` is not in the table. Its code is in the tree (GD-29), but the verb is not registered on the root command in this build, so `david set` reports an unknown command.
+`lint` and `verify` are historical spellings of `check`, kept as aliases for PRD D5; they take check's flags, print byte-identical output and do not appear in `--help`.
 
 ## Where the docs live
 
