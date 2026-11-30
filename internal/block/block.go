@@ -287,6 +287,13 @@ func appendBlock(original, body []byte, template int) []byte {
 // when no usable marker pair was found.
 func Preview(original, body []byte, template int) []byte {
 	state, b := Locate(original)
+	if state == StateDamaged {
+		// A damaged file has no reliable span to replace, and appending a second
+		// pair would corrupt it further. The preview is the file unchanged, so
+		// the refusal diff says "nothing would change" instead of showing a
+		// bogus append.
+		return append([]byte(nil), original...)
+	}
 	if state != StateAbsent && b.SpanStart >= 0 && b.SpanEnd > b.SpanStart && b.SpanEnd <= len(original) {
 		out := append([]byte(nil), original[:b.SpanStart]...)
 		out = append(out, withEOL(Render(template, body), b.EOL)...)

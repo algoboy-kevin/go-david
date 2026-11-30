@@ -148,8 +148,14 @@ func TestApplyBlockRefusesDamaged(t *testing.T) {
 	writeTestFile(t, path, damaged)
 
 	state, diff, err := applyBlock(path, blockBody(), false)
-	if err == nil || state != block.StateDamaged || diff == "" {
-		t.Fatalf("damaged refusal = (%q, %d diff bytes, %v)", state, len(diff), err)
+	if err == nil || state != block.StateDamaged {
+		t.Fatalf("damaged refusal = (%q, %v)", state, err)
+	}
+	if diff != "" {
+		t.Errorf("damaged refusal printed a diff (%q): a damaged file has no reliable span, so the preview is the file unchanged", diff)
+	}
+	if !strings.Contains(err.Error(), "damaged") {
+		t.Errorf("damaged refusal error = %q, want it to name the damage", err)
 	}
 	got, _ := os.ReadFile(path)
 	if string(got) != damaged {

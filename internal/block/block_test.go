@@ -221,3 +221,18 @@ func TestDiffUnified(t *testing.T) {
 		t.Errorf("identical files produced a diff: %q", got)
 	}
 }
+
+// TestPreviewOfDamagedFileIsTheFile pins that a damaged block previews as
+// itself: an orphan end marker used to preview as an APPEND, so the refusal
+// showed a diff that would have added a second block.
+func TestPreviewOfDamagedFileIsTheFile(t *testing.T) {
+	damaged := []byte("intro\n<!-- david:end -->\n")
+	got := Preview(damaged, testBody(), CurrentTemplate)
+	if !bytes.Equal(got, damaged) {
+		t.Fatalf("Preview(damaged) = %q, want the file unchanged", got)
+	}
+	state, _ := Locate(damaged)
+	if state != StateDamaged {
+		t.Fatalf("Locate(damaged) = %q, want damaged", state)
+	}
+}
