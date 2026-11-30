@@ -108,7 +108,10 @@ type Config struct {
 	ActiveCardStatuses map[string]string `json:"active_card_statuses" yaml:"active_card_statuses"`
 	ApprovalGates      []string          `json:"approval_gates" yaml:"approval_gates"`
 	Phases             []string          `json:"phases" yaml:"phases"`
-	AgentsMD           string            `json:"agents_md" yaml:"agents_md"`
+	// RequiredSections names, per kind ("R","F","S","REV","DOC"), the Markdown
+	// headings an item body must contain; `new` warns and `check` reports them.
+	RequiredSections map[string][]string `json:"required_sections,omitempty" yaml:"required_sections,omitempty"`
+	AgentsMD         string              `json:"agents_md" yaml:"agents_md"`
 }
 
 // Priority is the MoSCoW priority of a requirement.
