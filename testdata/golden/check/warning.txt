@@ -1,2 +1,2 @@
-warning  orphan_doc  DOC7  current with no link  add a link to a requirement or delete the document
+warning  missing_section  F8  body has no "Decision" section  add the "Decision" section
 check: 0 errors, 1 warnings

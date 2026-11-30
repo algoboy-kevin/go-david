@@ -1,0 +1,2 @@
+error  state_gate_unmet  R14  R14.1 is not_run; done requires every criterion passed or waived  pass or waive R14.1, or set R14 back to in_progress
+check: 1 errors, 0 warnings

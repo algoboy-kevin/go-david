@@ -1,0 +1,2 @@
+error  state_gate_unmet  R14  approved requires a rationale  add rationale to R14
+check: 1 errors, 0 warnings

@@ -8,8 +8,6 @@ import (
 	"runtime"
 	"strings"
 	"testing"
-
-	"github.com/algoboy-kevin/go-david/internal/workspace"
 )
 
 const checkRequirementYAML = `id: R14
@@ -85,6 +83,51 @@ links: [R14]
 Body.
 `
 
+// configWithRequiredSections adds a config-driven section requirement to the
+// clean workspace: the F8 body has no "## Decision" heading. The flow form is
+// used because workspace.Find's flat config parser only reads a one-level map;
+// yamlio.Load decodes the same key into model.Config.RequiredSections.
+const configWithRequiredSections = fullConfigYAML + `required_sections: {F: ["## Decision"]}
+`
+
+const checkApprovedNoRationaleYAML = `id: R14
+title: Reconnect on feed drop
+statement: The client reconnects when the socket drops.
+rationale: ""
+priority: must
+phase: v0.2
+state: approved
+features:
+  - F8
+needs: []
+blocked: false
+criteria:
+  - id: R14.1
+    text: The client reconnects within five seconds.
+    state: not_run
+    evidence_level: none
+body: Free prose.
+`
+
+const checkDoneNotRunYAML = `id: R14
+title: Reconnect on feed drop
+statement: The client reconnects when the socket drops.
+rationale: A dropped feed silently stops updates.
+priority: must
+phase: v0.2
+state: done
+features:
+  - F8
+needs: []
+blocked: false
+criteria:
+  - id: R14.1
+    text: The client reconnects within five seconds.
+    state: not_run
+    evidence_level: none
+body: Free prose.
+`
+
 // newCheckWorkspace is a clean, fully resolved workspace: every link points
 // at an existing item of the right kind and no item needs itself.
 func newCheckWorkspace(t *testing.T) string {
@@ -94,6 +137,30 @@ func newCheckWorkspace(t *testing.T) string {
 	writeTestFile(t, filepath.Join(dir, "docs", "features", "F8-reconnect.md"), checkFeatureMD)
 	writeTestFile(t, filepath.Join(dir, "docs", "specs", "S4-contract.md"), checkSpecMD)
 	writeTestFile(t, filepath.Join(dir, "docs", "supporting", "DOC5-report.md"), checkDocMD)
+	return dir
+}
+
+func newStateGateWorkspace(t *testing.T) string {
+	dir := newCheckWorkspace(t)
+	writeTestFile(t, filepath.Join(dir, "docs", "requirements", "R14-a.yaml"), checkApprovedNoRationaleYAML)
+	return dir
+}
+
+func newDoneNotRunWorkspace(t *testing.T) string {
+	dir := newCheckWorkspace(t)
+	writeTestFile(t, filepath.Join(dir, "docs", "requirements", "R14-a.yaml"), checkDoneNotRunYAML)
+	return dir
+}
+
+func newMissingSectionWorkspace(t *testing.T) string {
+	dir := newCheckWorkspace(t)
+	writeTestFile(t, filepath.Join(dir, ".david", "config.yaml"), configWithRequiredSections)
+	return dir
+}
+
+func newNewCodeWorkspace(t *testing.T) string {
+	dir := newStateGateWorkspace(t)
+	writeTestFile(t, filepath.Join(dir, ".david", "config.yaml"), configWithRequiredSections)
 	return dir
 }
 
@@ -170,6 +237,20 @@ func TestRunCheckFindings(t *testing.T) {
 			golden: "unresolved.txt",
 		},
 		{
+			name: "state gate",
+			build: func(t *testing.T) string {
+				return newStateGateWorkspace(t)
+			},
+			golden: "state-gate.txt",
+		},
+		{
+			name: "state gate done with not_run criterion",
+			build: func(t *testing.T) string {
+				return newDoneNotRunWorkspace(t)
+			},
+			golden: "state-gate-done.txt",
+		},
+		{
 			name: "cycle",
 			build: func(t *testing.T) string {
 				dir := newTestWorkspace(t)
@@ -233,26 +314,36 @@ func TestRunCheckJSON(t *testing.T) {
 	}
 }
 
-// TestStrictWithOnlyWarning pins the strict branch. GD-11's three finders all
-// emit errors, so the warning is supplied at the pure renderer/exit boundary;
-// the goldens still render the exact public text and JSON shapes.
+// TestStrictWithOnlyWarning pins the strict branch with a REAL finder warning:
+// a config-driven missing_section, not a synthetic Finding. The goldens still
+// render the exact public text and JSON shapes.
 func TestStrictWithOnlyWarning(t *testing.T) {
-	warning := workspace.Finding{
-		Code: "orphan_doc", Severity: workspace.SevWarning, Ref: "DOC7",
-		File: "docs/supporting/DOC7.md", Message: "current with no link",
-		Fix: "add a link to a requirement or delete the document",
+	t.Chdir(newMissingSectionWorkspace(t))
+	var out, errb bytes.Buffer
+	if code := runCheckCommand(t, nil, &out, &errb); code != exitOK {
+		t.Fatalf("one warning without --strict = %d, want %d (stdout %q stderr %q)", code, exitOK, out.String(), errb.String())
 	}
-	findings := []workspace.Finding{warning}
-	if got := renderCheckText(findings); got != readCheckGolden(t, "warning.txt") {
+	if errb.Len() != 0 {
+		t.Errorf("stderr = %q, want empty", errb.String())
+	}
+	if got := out.String(); got != readCheckGolden(t, "warning.txt") {
 		t.Errorf("warning text = %q, want %q", got, readCheckGolden(t, "warning.txt"))
 	}
-	b, err := renderCheckJSON(findings, true)
-	if err != nil {
-		t.Fatal(err)
+	var jsonOut, jsonErr bytes.Buffer
+	if code := runCheckCommand(t, []string{"--json"}, &jsonOut, &jsonErr); code != exitOK {
+		t.Fatalf("one warning --json = %d, want %d (stdout %q stderr %q)", code, exitOK, jsonOut.String(), jsonErr.String())
 	}
-	if want := readCheckGolden(t, "json-warning.txt"); string(b)+"\n" != want {
-		t.Errorf("warning JSON = %q, want %q", b, want)
+	if got := jsonOut.String(); got != readCheckGolden(t, "json-warning.txt") {
+		t.Errorf("warning JSON = %q, want %q", got, readCheckGolden(t, "json-warning.txt"))
 	}
+	var strictOut, strictErr bytes.Buffer
+	if code := runCheckCommand(t, []string{"--strict"}, &strictOut, &strictErr); code != exitFindings {
+		t.Fatalf("one warning with --strict = %d, want %d (stdout %q stderr %q)", code, exitFindings, strictOut.String(), strictErr.String())
+	}
+	if strictOut.String() != out.String() {
+		t.Errorf("--strict changed stdout: %q, want %q", strictOut.String(), out.String())
+	}
+	// The same decision at the pure exit boundary.
 	if got := checkExitCode(0, 1, false); got != exitOK {
 		t.Errorf("one warning without --strict = %d, want %d", got, exitOK)
 	}
@@ -261,6 +352,20 @@ func TestStrictWithOnlyWarning(t *testing.T) {
 	}
 	if got := checkExitCode(1, 0, false); got != exitFindings {
 		t.Errorf("one error = %d, want %d", got, exitFindings)
+	}
+}
+
+func TestRunCheckJSONNewCodes(t *testing.T) {
+	t.Chdir(newNewCodeWorkspace(t))
+	var out, errb bytes.Buffer
+	if code := runCheckCommand(t, []string{"--json"}, &out, &errb); code != exitFindings {
+		t.Fatalf("--json with a gate error = %d, want %d (stdout %q stderr %q)", code, exitFindings, out.String(), errb.String())
+	}
+	if errb.Len() != 0 {
+		t.Errorf("stderr = %q, want empty", errb.String())
+	}
+	if want := readCheckGolden(t, "json-new-codes.txt"); out.String() != want {
+		t.Errorf("--json stdout:\n got %q\nwant %q", out.String(), want)
 	}
 }
 
@@ -354,5 +459,29 @@ func TestItemFiles(t *testing.T) {
 	}
 	if got := itemFiles([]string{"docs/requirements/R14-b.yaml", "docs/requirements/R14-a.yaml"}); len(got["R14"]) != 2 {
 		t.Errorf("duplicate ID paths were collapsed: %v", got)
+	}
+}
+
+// TestMissingSectionCoversEveryKind pins the wiring for all five kinds: the
+// rule is one template call, but each verb loop is separate, and a golden built
+// from a feature alone let a dropped requirement loop stay green.
+func TestMissingSectionCoversEveryKind(t *testing.T) {
+	dir := newCheckWorkspace(t)
+	writeTestFile(t, filepath.Join(dir, ".david", "config.yaml"), fullConfigYAML+
+		"required_sections: {R: [\"## Absent\"], F: [\"## Absent\"], S: [\"## Absent\"], REV: [\"## Absent\"], DOC: [\"## Absent\"]}\n")
+	t.Chdir(dir)
+
+	var out, errb bytes.Buffer
+	if code := runCheckCommand(t, nil, &out, &errb); code != exitOK {
+		t.Fatalf("warnings only = %d, want %d (stdout %q stderr %q)", code, exitOK, out.String(), errb.String())
+	}
+	for _, ref := range []string{"R14", "F8", "S4", "DOC5"} {
+		want := "warning  missing_section  " + ref
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("stdout is missing %q:\n%s", want, out.String())
+		}
+	}
+	if strings.Contains(out.String(), "error  missing_section") {
+		t.Errorf("a missing section was reported as an error:\n%s", out.String())
 	}
 }
