@@ -141,6 +141,9 @@ func runCheckBody(fl *checkFlags, positional []string, stdout, stderr io.Writer)
 	findings = append(findings, workspace.CheckRefs(idx)...)
 	findings = append(findings, workspace.CheckCycles(idx)...)
 	findings = append(findings, gates.Check(items, cfg)...)
+	// A7's approval gate reads the same config. Blocked flags and blocked_work
+	// are already part of gates.Check (verified, not duplicated here).
+	findings = append(findings, gates.CheckApproval(items, cfg)...)
 	findings = append(findings, checkMissingSections(items, cfg)...)
 
 	// The evidence resolver is the only gate that needs a source: the working
