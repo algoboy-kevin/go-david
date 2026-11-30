@@ -6,13 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Added
+Nothing yet.
 
-- README.md and CHANGELOG.md for the 1.0 release (GD-41).
+## [1.0.0] - 2026-11-30
 
-## [1.0.0]
-
-No release date: no tag exists yet. The entries below are the content of `development` up to this release.
+The first release. One static binary, no runtime, no network access: the product model is YAML and Markdown in the repository, validated against embedded JSON Schemas.
 
 ### Known limitations (deferred acceptance)
 
@@ -23,7 +21,7 @@ The functional requirements are delivered and tested; the PRD's *measured* accep
 - **Ask instead of assume** (PRD 15): the five-ambiguity seeded workspace **does not exist yet**, so no baseline.
 - **Speed** (PRD 15): `validate`, `check` and `status` wall-clock on ~800 items **not recorded**; A13 measured the loader, not the verbs.
 
-Also deferred to 1.1: the `D5` aliases (`lint`, `verify`, `scan-prd`, `doc read`, GD-42) and the `next` readiness rule for a workspace with no features (GD-44).
+`scan-prd` (the PRD row ↔ `R#` scan behind PRD D5) is not shipped in 1.0: the rule does not exist yet, and an alias with nothing behind it reports nothing. It is the first candidate for 1.1, once dogfooding shows whether the mapping drifts.
 
 ### Added
 
@@ -59,6 +57,10 @@ Also deferred to 1.1: the `D5` aliases (`lint`, `verify`, `scan-prd`, `doc read`
 - `hook install` writes the optional pre-commit hook on request (GD-28).
 - Adoption measurement protocol in `docs/adoption.md` (GD-31).
 - `check` reports the `agents_block_*` codes (GD-36).
+- `lint` and `verify` as cobra aliases of `check`; `doc read REF` documented as `show REF --body` (GD-42).
+- `next` gives flat advice in a workspace with no features instead of asking for a feature link that cannot exist (GD-44).
+- Dogfooding: this repository is a david workspace - 30 requirement items from PRD section 13, with evidence pointing at the tests that prove them (GD-45).
+- README (install, quickstart, day to day, `--json` recipes) and this changelog (GD-41).
 
 ### Changed
 
@@ -68,3 +70,6 @@ Also deferred to 1.1: the `D5` aliases (`lint`, `verify`, `scan-prd`, `doc read`
 ### Fixed
 
 - `list` renders an empty layer or kind column as a dash (GD-35).
+- `status` and `check` could disagree about the same workspace: both now count one shared finding stream (GD-46).
+- A workspace with no features could not approve a requirement (`approved requires at least one linked feature`, with no feature to link); approval there rests on the rationale and a criterion (GD-47).
+- Release archives are named after the product (`david_1.0.0_linux_arm64.tar.gz`), not the repository.
