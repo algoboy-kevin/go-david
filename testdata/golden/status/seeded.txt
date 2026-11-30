@@ -1,0 +1,21 @@
+workspace: .
+counts:
+  R  draft=2  approved=0  in_progress=0  done=1  dropped=0  total=3
+  F  planned=1  in_progress=0  shipped=0  cut=0  total=1
+  S  draft=1  approved=0  implemented=0  verified=0  superseded=0  total=1
+  REV  pending=1  approved=0  rejected=0  deferred=0  total=1
+  DOC  current=1  superseded=0  total=1
+  C  not_run=3  passed=1  failed=0  waived=0  total=4
+progress:
+  requirement R14  A:1/2
+  requirement R15  A:0/1
+  requirement R16  A:0/1
+  feature F8  R:1/2
+  phase v0.1  R:1/2
+  phase v0.2  R:0/1
+reviews:
+  high=1  medium=0  low=0
+  REV3  high  blocks R15
+next: user_review  REV3 Scope change   (pending, high, blocks R15)  REV3 is pending (high), requires user approval and blocks R15.
+validate: 1 problems
+check: 2 errors, 0 warnings
