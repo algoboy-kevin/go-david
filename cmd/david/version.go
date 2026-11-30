@@ -17,9 +17,18 @@ type versionInfo struct {
 	Go       string `json:"go"`       // runtime.Version() or bi.GoVersion
 }
 
+// linkerVersion is set by the linker for release builds, e.g.
+// -ldflags "-X main.linkerVersion=v1.0.0". It is the fallback used only when
+// debug.BuildInfo reports "(devel)" (a build without a module version tag).
+// It is the one package-level var the no-package-var rule accepts: the linker sets it.
+var linkerVersion string
+
 func versionFromBuildInfo(bi *debug.BuildInfo, ok bool) versionInfo {
 	v := versionInfo{Version: "dev", Go: runtime.Version()}
 	if !ok || bi == nil {
+		if linkerVersion != "" {
+			v.Version = linkerVersion
+		}
 		return v
 	}
 	if bi.GoVersion != "" {
@@ -27,6 +36,8 @@ func versionFromBuildInfo(bi *debug.BuildInfo, ok bool) versionInfo {
 	}
 	if bi.Main.Version != "" && bi.Main.Version != "(devel)" {
 		v.Version = bi.Main.Version
+	} else if linkerVersion != "" {
+		v.Version = linkerVersion
 	}
 	for _, s := range bi.Settings {
 		switch s.Key {
