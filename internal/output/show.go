@@ -33,10 +33,66 @@ type ShowItem struct {
 	Criterion   *model.Criterion
 }
 
-// ShowItems is the collection Resolve reads. It is deliberately own-shaped:
-// GD-7's Items lives in a different worktree and is not visible at this base
-// commit, so the parent adapts the loader when the two land together.
-type ShowItems []ShowItem
+// Resolve finds one item (or one criterion inside its requirement) by ref,
+// reading the same Items collection list renders. A bare number or an unknown
+// id is an error; the command layer turns it into an A8 refusal (exit 1).
+func Resolve(ref string, items Items) (ShowItem, error) {
+	id, err := model.ParseID(ref)
+	if err != nil {
+		return ShowItem{}, fmt.Errorf("unresolved ref %q: %v", ref, err)
+	}
+	want := id.String()
+	if id.Kind == model.KindCriterion {
+		parent := "R" + strconv.Itoa(id.N)
+		for i := range items.Requirements {
+			r := &items.Requirements[i]
+			if r.ID != parent {
+				continue
+			}
+			for j := range r.Criteria {
+				c := &r.Criteria[j]
+				if c.ID == want {
+					return ShowItem{Kind: "R", Requirement: r, Criterion: c}, nil
+				}
+			}
+			return ShowItem{}, fmt.Errorf("unresolved ref %q: no criterion %s", ref, want)
+		}
+		return ShowItem{}, fmt.Errorf("unresolved ref %q: no requirement R%d", ref, id.N)
+	}
+	switch id.Kind {
+	case model.KindRequirement:
+		for i := range items.Requirements {
+			if items.Requirements[i].ID == want {
+				return ShowItem{Kind: "R", Requirement: &items.Requirements[i]}, nil
+			}
+		}
+	case model.KindFeature:
+		for i := range items.Features {
+			if items.Features[i].ID == want {
+				return ShowItem{Kind: "F", Feature: &items.Features[i]}, nil
+			}
+		}
+	case model.KindSpec:
+		for i := range items.Specs {
+			if items.Specs[i].ID == want {
+				return ShowItem{Kind: "S", Spec: &items.Specs[i]}, nil
+			}
+		}
+	case model.KindReview:
+		for i := range items.Reviews {
+			if items.Reviews[i].ID == want {
+				return ShowItem{Kind: "REV", Review: &items.Reviews[i]}, nil
+			}
+		}
+	case model.KindDocument:
+		for i := range items.Documents {
+			if items.Documents[i].ID == want {
+				return ShowItem{Kind: "DOC", Document: &items.Documents[i]}, nil
+			}
+		}
+	}
+	return ShowItem{}, fmt.Errorf("unresolved ref %q: no such item", ref)
+}
 
 // ID returns the reference of the resolved item.
 func (it ShowItem) ID() string {
@@ -96,60 +152,6 @@ func (it ShowItem) State() string {
 		return string(it.Document.State)
 	}
 	return ""
-}
-
-// Resolve finds one item (or one criterion inside a requirement) by ref. A
-// bare number or an unknown id is an error; the command layer turns it into an
-// A8 refusal (exit 1).
-func Resolve(ref string, items ShowItems) (ShowItem, error) {
-	id, err := model.ParseID(ref)
-	if err != nil {
-		return ShowItem{}, fmt.Errorf("unresolved ref %q: %v", ref, err)
-	}
-	want := id.String()
-	if id.Kind == model.KindCriterion {
-		parent := "R" + strconv.Itoa(id.N)
-		for _, it := range items {
-			if it.Requirement == nil || it.Requirement.ID != parent {
-				continue
-			}
-			for i := range it.Requirement.Criteria {
-				c := &it.Requirement.Criteria[i]
-				if c.ID == want {
-					return ShowItem{Kind: "R", Requirement: it.Requirement, Criterion: c}, nil
-				}
-			}
-		}
-		return ShowItem{}, fmt.Errorf("unresolved ref %q: no criterion %s", ref, want)
-	}
-	for _, it := range items {
-		if it.ID() != want || it.Criterion != nil {
-			continue
-		}
-		switch id.Kind {
-		case model.KindRequirement:
-			if it.Requirement != nil {
-				return it, nil
-			}
-		case model.KindFeature:
-			if it.Feature != nil {
-				return it, nil
-			}
-		case model.KindSpec:
-			if it.Spec != nil {
-				return it, nil
-			}
-		case model.KindReview:
-			if it.Review != nil {
-				return it, nil
-			}
-		case model.KindDocument:
-			if it.Document != nil {
-				return it, nil
-			}
-		}
-	}
-	return ShowItem{}, fmt.Errorf("unresolved ref %q: no such item", ref)
 }
 
 // Show renders the text detail. With Body or Section it renders the Markdown

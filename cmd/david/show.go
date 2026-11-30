@@ -5,16 +5,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"sort"
 	"strings"
 
-	"github.com/algoboy-kevin/go-david/internal/model"
 	"github.com/algoboy-kevin/go-david/internal/output"
-	"github.com/algoboy-kevin/go-david/internal/schema"
-	"github.com/algoboy-kevin/go-david/internal/source"
-	"github.com/algoboy-kevin/go-david/internal/validate"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
-	"github.com/algoboy-kevin/go-david/internal/yamlio"
 )
 
 // newShowFlagSet builds the flag set for `david show REF [--body] [--section H]
@@ -65,10 +59,12 @@ func runShow(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "david show: %v\nfix: run david init in this repository\n", err)
 		return exitUsage
 	}
-	items, err := loadShowItems(src)
-	if err != nil {
-		fmt.Fprintf(stderr, "david show: %v\nfix: fix the item file and run david show again\n", err)
-		return exitUsage
+	items, probs := loadItems(src)
+	if len(probs) > 0 {
+		for _, p := range probs {
+			fmt.Fprintln(stderr, p.String())
+		}
+		return exitFindings
 	}
 
 	opt := output.ShowOptions{Ref: ref, Body: *body, Section: *section, MaxChars: *maxChars}
@@ -110,83 +106,6 @@ func runShow(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprint(stdout, text)
 	return exitOK
-}
-
-// loadShowItems lists the workspace, keeps item files by kind, and decodes
-// them. It is deliberately local to this verb: GD-7 owns a similar loader in
-// its own worktree, and the parent hoists one copy at integration.
-func loadShowItems(src source.Source) (output.ShowItems, error) {
-	paths, err := src.List()
-	if err != nil {
-		return nil, fmt.Errorf("list workspace: %w", err)
-	}
-	sort.Strings(paths)
-	items := make(output.ShowItems, 0, len(paths))
-	for _, p := range paths {
-		kind, known := validate.KindFor(p)
-		if !known || kind == schema.KindConfig || kind == schema.KindPRD {
-			continue
-		}
-		data, err := src.Read(p)
-		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", p, err)
-		}
-		var it output.ShowItem
-		switch kind {
-		case schema.KindRequirement:
-			var r model.Requirement
-			doc, probs := yamlio.Load(data, &r)
-			if len(probs) > 0 {
-				return nil, fmt.Errorf("%s: %s", p, probs[0].String())
-			}
-			if doc.HasFront {
-				r.Body = doc.Body
-			}
-			it = output.ShowItem{Kind: "R", Requirement: &r}
-		case schema.KindFeature:
-			var f model.Feature
-			doc, probs := yamlio.Load(data, &f)
-			if len(probs) > 0 {
-				return nil, fmt.Errorf("%s: %s", p, probs[0].String())
-			}
-			if doc.HasFront {
-				f.Body = doc.Body
-			}
-			it = output.ShowItem{Kind: "F", Feature: &f}
-		case schema.KindSpec:
-			var s model.Spec
-			doc, probs := yamlio.Load(data, &s)
-			if len(probs) > 0 {
-				return nil, fmt.Errorf("%s: %s", p, probs[0].String())
-			}
-			if doc.HasFront {
-				s.Body = doc.Body
-			}
-			it = output.ShowItem{Kind: "S", Spec: &s}
-		case schema.KindReview:
-			var v model.ReviewItem
-			doc, probs := yamlio.Load(data, &v)
-			if len(probs) > 0 {
-				return nil, fmt.Errorf("%s: %s", p, probs[0].String())
-			}
-			if doc.HasFront {
-				v.Body = doc.Body
-			}
-			it = output.ShowItem{Kind: "REV", Review: &v}
-		case schema.KindDocument:
-			var d model.Document
-			doc, probs := yamlio.Load(data, &d)
-			if len(probs) > 0 {
-				return nil, fmt.Errorf("%s: %s", p, probs[0].String())
-			}
-			if doc.HasFront {
-				d.Body = doc.Body
-			}
-			it = output.ShowItem{Kind: "DOC", Document: &d}
-		}
-		items = append(items, it)
-	}
-	return items, nil
 }
 
 // showError is the A8 finding inside an error envelope.

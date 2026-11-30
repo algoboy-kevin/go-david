@@ -11,6 +11,7 @@ const wantUsage = "david - manage a project's product documents as files\n" +
 	"usage: david <command> [flags] [arguments]\n" +
 	"commands:\n" +
 	"  list      print one line per item\n" +
+	"  show      print one item's detail or body\n" +
 	"  validate  check item files against their schema\n" +
 	"  version   print the version\n" +
 	"run 'david <command> --help' for a command's flags\n"
