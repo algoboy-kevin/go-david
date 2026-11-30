@@ -15,6 +15,7 @@ const wantUsage = "david - manage a project's product documents as files\n" +
 	"  init      create the workspace skeleton and config\n" +
 	"  list      print one line per item\n" +
 	"  new       scaffold one item with the next free ID\n" +
+	"  review    print pending reviews or one review's detail\n" +
 	"  show      print one item's detail or body\n" +
 	"  trace     print the connected tree for one item\n" +
 	"  validate  check item files against their schema\n" +
