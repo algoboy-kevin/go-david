@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"flag"
 	"fmt"
 	"io"
 	"strconv"
@@ -11,36 +10,43 @@ import (
 	"github.com/algoboy-kevin/go-david/internal/gates"
 	"github.com/algoboy-kevin/go-david/internal/model"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
-// newReviewFlagSet builds the flag set for `david review [REF] [--json]` (A8).
-func newReviewFlagSet() (*flag.FlagSet, *bool) {
-	fs := flag.NewFlagSet("review", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
-	showJSON := fs.Bool("json", false, "print one schema:1 JSON object")
-	return fs, showJSON
+// reviewFlags is the single set of options review parses from pflag.
+type reviewFlags struct{ showJSON *bool }
+
+// bindReviewFlags binds `david review [REF] [--json]` (A8) to pflag.
+func bindReviewFlags(fs *pflag.FlagSet) *reviewFlags {
+	return &reviewFlags{showJSON: bindBool(fs, "json", false, "print one schema:1 JSON object")}
 }
 
-// runReview is the only I/O in this card: it finds the workspace, loads the
+func newReviewCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:           "review",
+		Short:         "print pending reviews or one review's detail",
+		SilenceErrors: true,
+		SilenceUsage:  true,
+	}
+	cmd.SetFlagErrorFunc(flagErrorFunc("review", "pass --json, or one REF such as REV3"))
+	fl := bindReviewFlags(cmd.Flags())
+	cmd.RunE = verbRun("review", func(_ *cobra.Command, positional []string) int {
+		return runReviewBody(fl, positional, cmd.OutOrStdout(), cmd.ErrOrStderr())
+	})
+	return cmd
+}
+
+func runReview(args []string, stdout, stderr io.Writer) int {
+	return executeCommand(newReviewCmd(), args, stdout, stderr)
+}
+
+// runReviewBody is the only I/O in this card: it finds the workspace, loads the
 // items with the shared loader, then prints the pure ordering and rendering.
 // Exit codes follow A8: 0 success, 1 an unknown ref or a loader finding, 2 a
-// bad flag or no workspace. The parent registers runReviewExit with the
-// dispatcher; this file registers nothing itself.
-func runReview(args []string, stdout, stderr io.Writer) int {
-	fs, showJSON := newReviewFlagSet()
-	for _, a := range args {
-		if a == "--help" || a == "-h" || a == "-help" {
-			fs.SetOutput(stdout)
-			_ = fs.Parse([]string{"--help"})
-			return exitOK
-		}
-	}
-
-	positional, err := parseInterspersed(fs, args)
-	if err != nil {
-		fmt.Fprintf(stderr, "david review: %v\nfix: pass --json, or one REF such as REV3\n", err)
-		return exitUsage
-	}
+// bad flag or no workspace.
+func runReviewBody(fl *reviewFlags, positional []string, stdout, stderr io.Writer) int {
+	showJSON := fl.showJSON
 	if len(positional) > 1 {
 		fmt.Fprintf(stderr, "david review: expected at most one REF, got %d\nfix: run david review [REV3]\n", len(positional))
 		return exitUsage

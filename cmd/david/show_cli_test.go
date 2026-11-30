@@ -9,16 +9,10 @@ import (
 )
 
 // TestShowIsRegistered closes the "unreachable verb" gap GD-5 hit: a verb that
-// is not in verbs() answers "unknown command" in the shipped binary.
+// is not on the cobra root answers "unknown command" in the shipped binary.
 func TestShowIsRegistered(t *testing.T) {
-	found := false
-	for _, v := range verbs() {
-		if v.Name == "show" {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatal("verbs() does not register show")
+	if !registeredVerb("show") {
+		t.Fatal("cobra root does not register show")
 	}
 }
 

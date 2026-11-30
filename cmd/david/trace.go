@@ -2,43 +2,47 @@ package main
 
 import (
 	"encoding/json"
-	"flag"
 	"fmt"
 	"io"
 	"strings"
 
 	"github.com/algoboy-kevin/go-david/internal/output"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
-// newTraceFlagSet builds the flag set for `david trace REF [--json]` (A8).
-func newTraceFlagSet() (*flag.FlagSet, *bool) {
-	fs := flag.NewFlagSet("trace", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
-	showJSON := fs.Bool("json", false, "print one schema:1 JSON object")
-	return fs, showJSON
+// traceFlags is the single set of options trace parses from pflag.
+type traceFlags struct{ showJSON *bool }
+
+// bindTraceFlags binds `david trace REF [--json]` (A8) to pflag.
+func bindTraceFlags(fs *pflag.FlagSet) *traceFlags {
+	return &traceFlags{showJSON: bindBool(fs, "json", false, "print one schema:1 JSON object")}
 }
 
-// runTrace is the I/O half of the trace verb: it finds the workspace, loads the
-// items with the shared loader, then prints the pure tree. It returns the A8
-// exit code: 0 on success, 1 on a refusal (unknown ref or loader finding), 2
-// when it cannot run (bad flag or no workspace). The parent registers this
-// function with the dispatcher; this file registers nothing itself.
-func runTrace(args []string, stdout, stderr io.Writer) int {
-	fs, showJSON := newTraceFlagSet()
-	for _, a := range args {
-		if a == "--help" || a == "-h" || a == "-help" {
-			fs.SetOutput(stdout)
-			_ = fs.Parse([]string{"--help"})
-			return exitOK
-		}
+func newTraceCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:           "trace",
+		Short:         "print the connected tree for one item",
+		SilenceErrors: true,
+		SilenceUsage:  true,
 	}
+	cmd.SetFlagErrorFunc(flagErrorFunc("trace", "pass --json, or exactly one REF such as R14"))
+	fl := bindTraceFlags(cmd.Flags())
+	cmd.RunE = verbRun("trace", func(_ *cobra.Command, positional []string) int {
+		return runTraceBody(fl, positional, cmd.OutOrStdout(), cmd.ErrOrStderr())
+	})
+	return cmd
+}
 
-	positional, err := parseInterspersed(fs, args)
-	if err != nil {
-		fmt.Fprintf(stderr, "david trace: %v\nfix: pass --json, or exactly one REF such as R14\n", err)
-		return exitUsage
-	}
+func runTrace(args []string, stdout, stderr io.Writer) int {
+	return executeCommand(newTraceCmd(), args, stdout, stderr)
+}
+
+// runTraceBody is the I/O half of the trace verb. It returns the A8 exit code:
+// 0 on success, 1 on a refusal, 2 when it cannot run.
+func runTraceBody(fl *traceFlags, positional []string, stdout, stderr io.Writer) int {
+	showJSON := fl.showJSON
 	if len(positional) != 1 {
 		fmt.Fprintf(stderr, "david trace: expected exactly one REF, got %d\nfix: run david trace R14\n", len(positional))
 		return exitUsage

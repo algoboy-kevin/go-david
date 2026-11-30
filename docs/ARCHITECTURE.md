@@ -14,6 +14,8 @@
 
 **Choice.** Module `github.com/algoboy-kevin/go-david` `[READ: PRD section 10 install line]`; `go 1.26` directive `[PROBED: the installed toolchain is go1.26.5; a hello binary built with it under `CGO_ENABLED=0` produced a working static binary]`. Support policy: build on the current stable minor and permit the immediately preceding minor; the owner has not fixed a formal window, so the exact dropped-version date is `UNKNOWN` `[UNVERIFIED]`. Layout below; the rule is that parsing, schema validation, state gates, `next` and `status` are pure — they take bytes or values and a `Source` interface, and never call `os`, `net`, `time.Now`, `os/exec` or `os.Stdout`. Only `cmd/david` performs file, git and stdout I/O. Packages that need workspace contents receive them through `internal/source.Source`, implemented in `cmd/david`. No package-level mutable state `[READ: CONTRIBUTING.md lines 63–72]`.
 
+**GD-37 amendment (dependency policy).** The owner ruled that a framework is preferred for surface layers whenever one helps: the CLI verb surface now uses `spf13/cobra` (A2). The stdlib-first rule still binds `internal/**` — pure packages stay dependency-free except for the YAML decoder already ruled in A3. Add a dependency when it removes a whole hand-written surface layer, not for a small helper.
+
 Package ownership (one line each; gate commands name these exact import paths):
 
 - `cmd/david` — dispatcher, flag parsing, per-verb I/O, git execution, stdout/stderr, exit codes, TTY checks and atomic writes.
@@ -42,11 +44,11 @@ Package ownership (one line each; gate commands name these exact import paths):
 
 ## A2. CLI framework
 
-**Choice.** Standard-library `flag` plus a small hand-written dispatcher; no CLI framework dependency. The binary implements its own `completion` command. `--help` prints usage to stdout with exit 0; an unknown flag or missing required argument prints usage to stderr with exit 2; `--json` is a normal bool flag registered per read verb and parsed before dispatch; exit codes are set by the dispatcher from a typed error, never by `os.Exit` inside a pure package. Details in A8.
+**Choice (GD-37, supersedes the pre-ruling text below).** `github.com/spf13/cobra` v1.10.2 with `github.com/spf13/pflag` v1.0.9 owns the CLI verb surface: command registration, flag parsing (interspersed, `--` terminator, negative values), help/usage screens and shell completion. One `newRootCmd(stdout, stderr)` binds every command to the injected writers; `Execute` receives the args explicitly and `SilenceErrors`/`SilenceUsage` are set so cobra prints nothing we have not chosen. A single `exitCode(err)` maps cobra and `*cliError` errors to A8's 0/1/2. Flag names, compact/JSON bytes and every golden are unchanged; only the help/usage screens are cobra's now.
 
-**Rejected.** `spf13/cobra` v1.10.2: real build was **2,556,274 bytes** against **1,742,306 bytes** for the stdlib hello `[PROBED]`; it also brings `pflag` and `mousetrap` into `go.mod` `[PROBED: go get output]`. It does auto-generate a `completion` command `[PROBED: its `--help` listed `completion  Generate the autocompletion script for the specified shell`]`, but its latest release is dated **2025-12-04** `[READ: github.com/spf13/cobra/releases]`. `urfave/cli/v3` v3.14.0: **3,283,522 bytes** `[PROBED]`, completion is opt-in via `EnableShellCompletion` `[READ: module source, command.go:56–57]`, and although it is more recently released (**2026-10-02** `[READ: github.com/urfave/cli/releases]`) the extra binary size and API surface buy nothing the CLI needs.
+**Rejected.** Keeping the hand-written dispatcher and `parseInterspersed` (reversed by the owner ruling: "always use a framework if possible"); `urfave/cli/v3` v3.14.0, whose measured 3,283,522-byte hello binary was larger than cobra's and whose completion is opt-in. The historical measurements that motivated the original choice are quoted below for provenance, not as the current decision.
 
-**Evidence.** Real probe output (three tiny programs, identical `fmt.Println("hello")` body, `CGO_ENABLED=0 go build -p 1 -ldflags="-s -w"`) `[PROBED]`:
+**Evidence (historical, pre-ruling).** Three identical hello programs, `CGO_ENABLED=0 go build -p 1 -ldflags="-s -w"` `[PROBED]`:
 
 ```
  1742306  bin-flaghello
@@ -62,7 +64,9 @@ Available Commands:
   help        Help about any command
 ```
 
-**Cost.** Help formatting, flag consistency, subcommand dispatch and completion script generation are ours to write and test. A framework would have supplied them; the saved 0.8–1.5 MB is a real but secondary gain.
+The GD-39 audit measured 8 modules after cobra against 2 before (+3 runtime modules); GD-37 re-measured the same count and verified `git diff --stat testdata/` is empty.
+
+**Cost.** Three extra runtime modules; cobra's help text replaces the pinned hand-written screens. A small token-normalization adapter preserves the old single-dash long flag spelling (`-json` → `--json`) without a second parser; pflag does all parsing. Bare negative-number positionals are no longer accepted (no verb takes one).
 
 ---
 

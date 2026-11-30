@@ -2,44 +2,58 @@ package main
 
 import (
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 
 	"github.com/algoboy-kevin/go-david/internal/output"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
-// newListFlagSet builds the flag set for `david list [KIND] [--phase P]
-// [--state S] [--next-id] [--json]` (A8).
-func newListFlagSet() (*flag.FlagSet, *string, *string, *bool, *bool) {
-	fs := flag.NewFlagSet("list", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
-	phase := fs.String("phase", "", "show only items in this phase")
-	state := fs.String("state", "", "show only items in this state")
-	nextID := fs.Bool("next-id", false, "print the next free ID for KIND")
-	showJSON := fs.Bool("json", false, "print one schema:1 JSON object")
-	return fs, phase, state, nextID, showJSON
+// listFlags is the single set of options list parses from pflag.
+type listFlags struct {
+	phase    *string
+	state    *string
+	nextID   *bool
+	showJSON *bool
 }
 
-// runList is the I/O half of the list verb: it finds the workspace, reads and
+// bindListFlags binds `david list [KIND] [--phase P] [--state S] [--next-id]
+// [--json]` (A8) to pflag.
+func bindListFlags(fs *pflag.FlagSet) *listFlags {
+	return &listFlags{
+		phase:    bindString(fs, "phase", "", "show only items in this phase"),
+		state:    bindString(fs, "state", "", "show only items in this state"),
+		nextID:   bindBool(fs, "next-id", false, "print the next free ID for KIND"),
+		showJSON: bindBool(fs, "json", false, "print one schema:1 JSON object"),
+	}
+}
+
+func newListCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:           "list",
+		Short:         "print one line per item",
+		SilenceErrors: true,
+		SilenceUsage:  true,
+	}
+	cmd.SetFlagErrorFunc(flagErrorFunc("list", ""))
+	fl := bindListFlags(cmd.Flags())
+	cmd.RunE = verbRun("list", func(_ *cobra.Command, positional []string) int {
+		return runListBody(fl, positional, cmd.OutOrStdout(), cmd.ErrOrStderr())
+	})
+	return cmd
+}
+
+func runList(args []string, stdout, stderr io.Writer) int {
+	return executeCommand(newListCmd(), args, stdout, stderr)
+}
+
+// runListBody is the I/O half of the list verb: it finds the workspace, reads and
 // decodes the item files (loadItems, shared with show), then prints the pure
 // result.
-func runList(args []string, stdout, stderr io.Writer) int {
-	fs, phase, state, nextID, showJSON := newListFlagSet()
-	for _, a := range args {
-		if a == "--help" || a == "-h" || a == "-help" {
-			fs.SetOutput(stdout)
-			_ = fs.Parse([]string{"--help"})
-			return exitOK
-		}
-	}
-
-	positional, err := parseInterspersed(fs, args)
-	if err != nil {
-		fmt.Fprintf(stderr, "david list: %v\n", err)
-		return exitUsage
-	}
+func runListBody(fl *listFlags, positional []string, stdout, stderr io.Writer) int {
+	phase, state, nextID, showJSON := fl.phase, fl.state, fl.nextID, fl.showJSON
 	if len(positional) > 1 {
 		fmt.Fprintln(stderr, "david list: expected at most one KIND")
 		fmt.Fprintln(stderr, "fix: use david list [R|F|S|REV|DOC]")

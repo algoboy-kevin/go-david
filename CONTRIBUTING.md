@@ -62,7 +62,7 @@ Additional gates a task names (for example golden-file or CLI tests) are listed 
 
 ## Go conventions
 
-- **Standard library first.** Add a dependency only when it removes real complexity, and justify it in the PR: what it does, its licence, when it was last released, and why the standard library is not enough.
+- **Framework at the surface, standard library inside pure packages.** For a surface layer such as the CLI, prefer a maintained framework when it replaces a hand-written dispatcher and flag parser; `cobra` is the ruled choice for `cmd/david`. Inside `internal/**` (pure logic), add a dependency only when it removes real complexity, and justify it in the PR: what it does, its licence, when it was last released, and why the standard library is not enough.
 - **No dependency on other personal or private repositories.** `david` is standalone. Copy a small helper rather than import it.
 - **No network, no database, no daemon, no language model** at runtime. A command opens no file outside the workspace except a card file it is given.
 - **Static binary:** build with `CGO_ENABLED=0`. Releases target macOS and Linux on arm64 and amd64.

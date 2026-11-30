@@ -2,11 +2,12 @@ package main
 
 import (
 	"encoding/json"
-	"flag"
 	"fmt"
-	"io"
 	"runtime"
 	"runtime/debug"
+
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 type versionInfo struct {
@@ -65,27 +66,39 @@ type versionJSON struct {
 	Go       string `json:"go"`
 }
 
-func newVersionFlagSet() (*flag.FlagSet, *bool) {
-	fs := flag.NewFlagSet("version", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
-	showJSON := fs.Bool("json", false, "print one line of JSON")
-	return fs, showJSON
+// versionFlags is the single set of options version parses from pflag.
+type versionFlags struct{ showJSON *bool }
+
+// bindVersionFlags binds `david version [--json]` (A8) to pflag.
+func bindVersionFlags(fs *pflag.FlagSet) *versionFlags {
+	return &versionFlags{showJSON: bindBool(fs, "json", false, "print one line of JSON")}
+}
+
+func newVersionCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:           "version",
+		Short:         "print the version",
+		SilenceErrors: true,
+		SilenceUsage:  true,
+	}
+	cmd.SetFlagErrorFunc(flagErrorFunc("version", ""))
+	fl := bindVersionFlags(cmd.Flags())
+	cmd.RunE = verbRunErr("version", func(c *cobra.Command, positional []string) error {
+		return runVersionBody(fl, env{Stdout: c.OutOrStdout(), Stderr: c.ErrOrStderr()}, positional)
+	})
+	return cmd
 }
 
 func runVersion(e env, args []string) error {
-	fs, showJSON := newVersionFlagSet()
-	for _, a := range args {
-		if a == "--help" || a == "-h" || a == "-help" {
-			fs.SetOutput(e.Stdout)
-			_ = fs.Parse([]string{"--help"})
-			return nil
-		}
+	code := executeCommand(newVersionCmd(), args, e.Stdout, e.Stderr)
+	if code == exitOK {
+		return nil
 	}
+	return &exitStatus{code: code}
+}
 
-	positional, err := parseInterspersed(fs, args)
-	if err != nil {
-		return usageErrorf("%v", err)
-	}
+func runVersionBody(fl *versionFlags, e env, positional []string) error {
+	showJSON := fl.showJSON
 	if len(positional) > 0 {
 		return usageErrorf("version takes no arguments")
 	}

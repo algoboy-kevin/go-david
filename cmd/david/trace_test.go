@@ -208,18 +208,12 @@ func TestTraceVerbAdapter(t *testing.T) {
 	}
 }
 
-// TestTraceIsRegistered closes the "unreachable verb" gap: trace must come from
-// verbs(), not from a direct call, or the shipped binary answers "unknown
+// TestTraceIsRegistered closes the "unreachable verb" gap: trace must be on the
+// cobra root, not just callable directly, or the shipped binary answers "unknown
 // command".
 func TestTraceIsRegistered(t *testing.T) {
-	found := false
-	for _, v := range verbs() {
-		if v.Name == "trace" {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatal("verbs() does not register trace")
+	if !registeredVerb("trace") {
+		t.Fatal("cobra root does not register trace")
 	}
 }
 

@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -14,43 +13,57 @@ import (
 	"github.com/algoboy-kevin/go-david/internal/output"
 	"github.com/algoboy-kevin/go-david/internal/template"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
-// newCheckFlagSet builds the flag set for
-// `david check [--json] [--strict] [--rev REF] [--diff BASE] [--format F]` (A8).
-func newCheckFlagSet() (*flag.FlagSet, *bool, *bool, *string, *string, *string) {
-	fs := flag.NewFlagSet("check", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
-	showJSON := fs.Bool("json", false, "print one schema:1 JSON object")
-	strict := fs.Bool("strict", false, "exit 1 on any warning as well as any error")
-	rev := fs.String("rev", "", "resolve evidence at this git revision")
-	diff := fs.String("diff", "", "compare criteria against the merge-base of this ref and HEAD")
-	format := fs.String("format", "text", "output format: text or github")
-	return fs, showJSON, strict, rev, diff, format
+// checkFlags is the single set of options check parses from pflag.
+type checkFlags struct {
+	showJSON *bool
+	strict   *bool
+	rev      *string
+	diff     *string
+	format   *string
 }
 
-// runCheck is the I/O half of the check verb: it is the only place in this
+// bindCheckFlags binds `david check [--json] [--strict] [--rev REF] [--diff BASE]
+// [--format F]` (A8) to pflag.
+func bindCheckFlags(fs *pflag.FlagSet) *checkFlags {
+	return &checkFlags{
+		showJSON: bindBool(fs, "json", false, "print one schema:1 JSON object"),
+		strict:   bindBool(fs, "strict", false, "exit 1 on any warning as well as any error"),
+		rev:      bindString(fs, "rev", "", "resolve evidence at this git revision"),
+		diff:     bindString(fs, "diff", "", "compare criteria against the merge-base of this ref and HEAD"),
+		format:   bindString(fs, "format", "text", "output format: text or github"),
+	}
+}
+
+const checkFlagFix = "pass --json, --strict, --rev, --diff or --format"
+
+func newCheckCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:           "check",
+		Short:         "check references, duplicate IDs and dependency cycles",
+		SilenceErrors: true,
+		SilenceUsage:  true,
+	}
+	cmd.SetFlagErrorFunc(flagErrorFunc("check", checkFlagFix))
+	fl := bindCheckFlags(cmd.Flags())
+	cmd.RunE = verbRun("check", func(_ *cobra.Command, positional []string) int {
+		return runCheckBody(fl, positional, cmd.OutOrStdout(), cmd.ErrOrStderr())
+	})
+	return cmd
+}
+
+func runCheck(args []string, stdout, stderr io.Writer) int {
+	return executeCommand(newCheckCmd(), args, stdout, stderr)
+}
+
+// runCheckBody is the I/O half of the check verb: it is the only place in this
 // card that reads the workspace or writes to stdout/stderr. It returns the A8
 // exit code: 0 clean, 1 findings or a loader refusal, 2 cannot run.
-func runCheck(args []string, stdout, stderr io.Writer) int {
-	fs, showJSON, strict, rev, diff, format := newCheckFlagSet()
-	for _, a := range args {
-		if a == "--help" || a == "-h" || a == "-help" {
-			fs.SetOutput(stdout)
-			fs.Usage = func() {
-				fmt.Fprintln(stdout, "usage: david check [--json] [--strict] [--rev REF] [--diff BASE] [--format text|github]")
-				fmt.Fprintln(stdout, "check references, duplicate IDs and dependency cycles")
-				fs.PrintDefaults()
-			}
-			_ = fs.Parse([]string{"--help"})
-			return exitOK
-		}
-	}
-	positional, err := parseInterspersed(fs, args)
-	if err != nil {
-		fmt.Fprintf(stderr, "david check: %v\nfix: pass --json, --strict, --rev, --diff or --format\n", err)
-		return exitUsage
-	}
+func runCheckBody(fl *checkFlags, positional []string, stdout, stderr io.Writer) int {
+	showJSON, strict, rev, diff, format := fl.showJSON, fl.strict, fl.rev, fl.diff, fl.format
 	if len(positional) != 0 {
 		fmt.Fprintf(stderr, "david check: takes no arguments, got %d\nfix: run david check with flags only\n", len(positional))
 		return exitUsage
@@ -66,6 +79,7 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 	// or base, or a missing git, is exit 2, never a silent working-tree
 	// fallback (A6).
 	var gitSrc *gitSource
+	var err error
 	if *rev != "" {
 		gitSrc, err = newGitSource(".", *rev)
 		if err != nil {

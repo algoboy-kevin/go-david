@@ -2,44 +2,59 @@ package main
 
 import (
 	"encoding/json"
-	"flag"
 	"fmt"
 	"io"
 	"strings"
 
 	"github.com/algoboy-kevin/go-david/internal/output"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
-// newShowFlagSet builds the flag set for `david show REF [--body] [--section H]
-// [--max-chars N] [--json]` (A8).
-func newShowFlagSet() (*flag.FlagSet, *bool, *bool, *string, *int) {
-	fs := flag.NewFlagSet("show", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
-	body := fs.Bool("body", false, "print the Markdown body")
-	showJSON := fs.Bool("json", false, "print one schema:1 JSON object")
-	section := fs.String("section", "", "print only this section of the body")
-	maxChars := fs.Int("max-chars", 0, "bound the printed body to N characters")
-	return fs, body, showJSON, section, maxChars
+// showFlags is the single set of options show parses from pflag.
+type showFlags struct {
+	body     *bool
+	showJSON *bool
+	section  *string
+	maxChars *int
 }
 
-// runShow is the I/O half of the show verb. It returns the A8 exit code: 0 on
-// success, 1 on a refusal (unknown ref or section), 2 when it cannot run (bad
-// flag or no workspace). The parent registers this function with the dispatcher.
+// bindShowFlags binds `david show REF [--body] [--section H] [--max-chars N]
+// [--json]` (A8) to pflag. pflag takes "-1" as the value of --max-chars.
+func bindShowFlags(fs *pflag.FlagSet) *showFlags {
+	return &showFlags{
+		body:     bindBool(fs, "body", false, "print the Markdown body"),
+		showJSON: bindBool(fs, "json", false, "print one schema:1 JSON object"),
+		section:  bindString(fs, "section", "", "print only this section of the body"),
+		maxChars: bindInt(fs, "max-chars", 0, "bound the printed body to N characters"),
+	}
+}
+
+func newShowCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:           "show",
+		Short:         "print one item's detail or body",
+		SilenceErrors: true,
+		SilenceUsage:  true,
+	}
+	cmd.SetFlagErrorFunc(flagErrorFunc("show", "pass --body, --section H, --max-chars N or --json"))
+	fl := bindShowFlags(cmd.Flags())
+	cmd.RunE = verbRun("show", func(_ *cobra.Command, positional []string) int {
+		return runShowBody(fl, positional, cmd.OutOrStdout(), cmd.ErrOrStderr())
+	})
+	return cmd
+}
+
 func runShow(args []string, stdout, stderr io.Writer) int {
-	fs, body, showJSON, section, maxChars := newShowFlagSet()
-	for _, a := range args {
-		if a == "--help" || a == "-h" || a == "-help" {
-			fs.SetOutput(stdout)
-			_ = fs.Parse([]string{"--help"})
-			return exitOK
-		}
-	}
-	positional, err := parseInterspersed(fs, args)
-	if err != nil {
-		fmt.Fprintf(stderr, "david show: %v\nfix: pass --body, --section H, --max-chars N or --json\n", err)
-		return exitUsage
-	}
+	return executeCommand(newShowCmd(), args, stdout, stderr)
+}
+
+// runShowBody is the I/O half of the show verb. It returns the A8 exit code: 0
+// on success, 1 on a refusal (unknown ref or section), 2 when it cannot run (bad
+// flag or no workspace).
+func runShowBody(fl *showFlags, positional []string, stdout, stderr io.Writer) int {
+	body, showJSON, section, maxChars := fl.body, fl.showJSON, fl.section, fl.maxChars
 	if len(positional) != 1 {
 		fmt.Fprintf(stderr, "david show: expected exactly one REF, got %d\nfix: run david show R14\n", len(positional))
 		return exitUsage

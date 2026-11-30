@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -13,6 +12,8 @@ import (
 	"github.com/algoboy-kevin/go-david/internal/block"
 	"github.com/algoboy-kevin/go-david/internal/ids"
 	"github.com/algoboy-kevin/go-david/internal/template"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 const initHelp = `david init - create the workspace skeleton, idempotently
@@ -40,6 +41,7 @@ var initStdoutIsTerminal = func() bool {
 	return err == nil && fi.Mode()&os.ModeCharDevice != 0
 }
 
+// initFlags is the single set of options init parses from pflag.
 type initFlags struct {
 	dryRun        *bool
 	docsRoot      *string
@@ -49,17 +51,38 @@ type initFlags struct {
 	forceAgentsMD *bool
 }
 
-func newInitFlagSet() (*flag.FlagSet, initFlags) {
-	fs := flag.NewFlagSet("init", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
-	return fs, initFlags{
-		dryRun:        fs.Bool("dry-run", false, "print the plan without writing"),
-		docsRoot:      fs.String("docs-root", "docs", "docs root written to the config"),
-		yes:           fs.Bool("yes", false, "write without a terminal confirmation"),
-		gates:         fs.String("gates", "", "approval-gate preset: strict"),
-		noAgentsMD:    fs.Bool("no-agents-md", false, "skip the managed AGENTS.md block"),
-		forceAgentsMD: fs.Bool("force-agents-md", false, "refresh a hand-edited AGENTS.md block"),
+// bindInitFlags binds init's flags (A8) to pflag.
+func bindInitFlags(fs *pflag.FlagSet) *initFlags {
+	return &initFlags{
+		dryRun:        bindBool(fs, "dry-run", false, "print the plan without writing"),
+		docsRoot:      bindString(fs, "docs-root", "docs", "docs root written to the config"),
+		yes:           bindBool(fs, "yes", false, "write without a terminal confirmation"),
+		gates:         bindString(fs, "gates", "", "approval-gate preset: strict"),
+		noAgentsMD:    bindBool(fs, "no-agents-md", false, "skip the managed AGENTS.md block"),
+		forceAgentsMD: bindBool(fs, "force-agents-md", false, "refresh a hand-edited AGENTS.md block"),
 	}
+}
+
+const initFlagFix = "use david init [--dry-run] [--docs-root PATH] [--yes] [--gates strict] [--no-agents-md] [--force-agents-md]"
+
+func newInitCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:           "init",
+		Short:         "create the workspace skeleton and config",
+		Long:          initHelp,
+		SilenceErrors: true,
+		SilenceUsage:  true,
+	}
+	cmd.SetFlagErrorFunc(flagErrorFunc("init", initFlagFix))
+	fl := bindInitFlags(cmd.Flags())
+	cmd.RunE = verbRun("init", func(_ *cobra.Command, _ []string) int {
+		return runInitBody(fl, cmd.OutOrStdout(), cmd.ErrOrStderr())
+	})
+	return cmd
+}
+
+func runInit(args []string, stdout, stderr io.Writer) int {
+	return executeCommand(newInitCmd(), args, stdout, stderr)
 }
 
 // runInitExit adapts init to the dispatcher's env. The parent registers this
@@ -81,21 +104,10 @@ type initStep struct {
 	file   template.File // zero for a directory step
 }
 
-// runInit is the I/O half: it finds the repository, builds the pure skeleton,
+// runInitBody is the I/O half: it finds the repository, builds the pure skeleton,
 // plans each write against the disk, honours the terminal/dry-run rule and then
 // creates only the paths that do not exist yet.
-func runInit(args []string, stdout, stderr io.Writer) int {
-	fs, fl := newInitFlagSet()
-	for _, a := range args {
-		if a == "--help" || a == "-h" || a == "-help" {
-			fmt.Fprint(stdout, initHelp)
-			return exitOK
-		}
-	}
-	if _, err := parseInterspersed(fs, args); err != nil {
-		return initUsage(stderr, err.Error(), "use david init [--dry-run] [--docs-root PATH] [--yes] [--gates strict] [--no-agents-md] [--force-agents-md]")
-	}
-
+func runInitBody(fl *initFlags, stdout, stderr io.Writer) int {
 	var gates []string
 	switch *fl.gates {
 	case "":
