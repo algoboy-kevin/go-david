@@ -446,3 +446,22 @@ func TestPureImports(t *testing.T) {
 		}
 	}
 }
+
+// TestEmptyCellsRenderDash pins A8's no-empty-cell rule for the two columns a
+// fresh item can leave blank: a new feature has no layer yet and a new document
+// no kind, and a compact line with a blank cell reads as a broken format.
+func TestEmptyCellsRenderDash(t *testing.T) {
+	items := Items{
+		Features:  []model.Feature{{ID: "F1", Title: "Feed reconnect", State: model.FeatPlanned, Layer: ""}},
+		Documents: []model.Document{{ID: "DOC1", Title: "Report", State: model.DocCurrent, Kind: ""}},
+	}
+	got, err := List(items, Options{})
+	if err != nil {
+		t.Fatalf("List() error: %v", err)
+	}
+	want := "F1  planned  -  -  Feed reconnect  needs F:-  R:-  S:-\n" +
+		"DOC1  -  current  Report  links -\n"
+	if got != want {
+		t.Fatalf("List() = %q, want %q", got, want)
+	}
+}

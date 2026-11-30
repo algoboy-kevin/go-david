@@ -273,7 +273,7 @@ func textLines(items Items, opt Options) []string {
 		add(&all, KindFeature, f.ID, strings.Join([]string{
 			f.ID,
 			string(f.State),
-			f.Layer,
+			orDash(f.Layer),
 			"-",
 			f.Title,
 			"needs F:" + idListInt(numbersFor(f.Needs)),
@@ -320,7 +320,7 @@ func textLines(items Items, opt Options) []string {
 		}
 		add(&all, KindDocument, d.ID, strings.Join([]string{
 			d.ID,
-			d.Kind,
+			orDash(d.Kind),
 			string(d.State),
 			d.Title,
 			"links " + idListStrings(d.Links),
