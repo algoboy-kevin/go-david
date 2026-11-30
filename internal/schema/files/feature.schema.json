@@ -29,7 +29,12 @@
     },
     "state": {
       "type": "string",
-      "enum": ["planned", "in_progress", "shipped", "cut"]
+      "enum": [
+        "planned",
+        "in_progress",
+        "shipped",
+        "cut"
+      ]
     },
     "state_reason": {
       "type": "string"
@@ -72,6 +77,10 @@
     },
     "body": {
       "type": "string"
+    },
+    "approval": {
+      "type": "string",
+      "pattern": "^REV[1-9][0-9]*$"
     }
   }
 }

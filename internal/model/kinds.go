@@ -11,6 +11,7 @@ type Requirement struct {
 	State         ReqState    `json:"state" yaml:"state"`
 	StateReason   string      `json:"state_reason,omitempty" yaml:"state_reason,omitempty"`
 	SupersededBy  string      `json:"superseded_by,omitempty" yaml:"superseded_by,omitempty"`
+	Approval      string      `json:"approval,omitempty" yaml:"approval,omitempty"` // the review item that approved a gated state
 	Features      []string    `json:"features" yaml:"features"`
 	Needs         []string    `json:"needs" yaml:"needs"`
 	Blocked       bool        `json:"blocked" yaml:"blocked"`
@@ -42,6 +43,7 @@ type Feature struct {
 	Paths         []string     `json:"paths" yaml:"paths"`
 	Blocked       bool         `json:"blocked" yaml:"blocked"`
 	BlockedReason string       `json:"blocked_reason,omitempty" yaml:"blocked_reason,omitempty"`
+	Approval      string       `json:"approval,omitempty" yaml:"approval,omitempty"` // the review item that approved a gated state
 	Body          string       `json:"body" yaml:"body"`
 }
 
@@ -52,6 +54,7 @@ type Spec struct {
 	Summary       string    `json:"summary" yaml:"summary"`
 	State         SpecState `json:"state" yaml:"state"`
 	SupersededBy  string    `json:"superseded_by,omitempty" yaml:"superseded_by,omitempty"`
+	Approval      string    `json:"approval,omitempty" yaml:"approval,omitempty"` // the review item that approved a gated state
 	Requirements  []string  `json:"requirements" yaml:"requirements"`
 	Needs         []string  `json:"needs" yaml:"needs"`
 	Paths         []string  `json:"paths" yaml:"paths"`

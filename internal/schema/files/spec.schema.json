@@ -27,7 +27,13 @@
     },
     "state": {
       "type": "string",
-      "enum": ["draft", "approved", "implemented", "verified", "superseded"]
+      "enum": [
+        "draft",
+        "approved",
+        "implemented",
+        "verified",
+        "superseded"
+      ]
     },
     "superseded_by": {
       "type": "string"
@@ -58,6 +64,10 @@
     },
     "body": {
       "type": "string"
+    },
+    "approval": {
+      "type": "string",
+      "pattern": "^REV[1-9][0-9]*$"
     }
   }
 }
