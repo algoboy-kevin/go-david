@@ -4,7 +4,7 @@ A product-manager CLI for repositories worked on by AI coding agents (and by peo
 
 `david` keeps a project's requirements, features, acceptance criteria, specs and review items as plain files in the repository, in a strict, validated format, and gives you a small command line to create, check and read them. It tells an agent where the project is, what to do next, and where a human has to decide. It is a single binary with no runtime, no database and no language model.
 
-> **Status: pre-release, design phase.** There is no code yet. The product requirements are in [docs/PRD.md](docs/PRD.md). Nothing below is installable today; the commands shown are the planned interface.
+> **Status: v1.0.0 in development.** `david validate`, `david list` and `david show` work today; the rest of the interface below is planned and lands slice by slice. The product requirements are in [docs/PRD.md](docs/PRD.md). No release binary is published yet.
 
 ## Why
 
