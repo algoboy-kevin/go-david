@@ -2,113 +2,113 @@ package model
 
 // Requirement is one testable statement with its nested acceptance criteria.
 type Requirement struct {
-	ID            string      `json:"id"`
-	Title         string      `json:"title"`
-	Statement     string      `json:"statement"`
-	Rationale     string      `json:"rationale"`
-	Priority      Priority    `json:"priority"`
-	Phase         string      `json:"phase"`
-	State         ReqState    `json:"state"`
-	StateReason   string      `json:"state_reason,omitempty"`
-	SupersededBy  string      `json:"superseded_by,omitempty"`
-	Features      []string    `json:"features"`
-	Needs         []string    `json:"needs"`
-	Blocked       bool        `json:"blocked"`
-	BlockedReason string      `json:"blocked_reason,omitempty"`
-	Criteria      []Criterion `json:"criteria"`
-	Body          string      `json:"body"`
+	ID            string      `json:"id" yaml:"id"`
+	Title         string      `json:"title" yaml:"title"`
+	Statement     string      `json:"statement" yaml:"statement"`
+	Rationale     string      `json:"rationale" yaml:"rationale"`
+	Priority      Priority    `json:"priority" yaml:"priority"`
+	Phase         string      `json:"phase" yaml:"phase"`
+	State         ReqState    `json:"state" yaml:"state"`
+	StateReason   string      `json:"state_reason,omitempty" yaml:"state_reason,omitempty"`
+	SupersededBy  string      `json:"superseded_by,omitempty" yaml:"superseded_by,omitempty"`
+	Features      []string    `json:"features" yaml:"features"`
+	Needs         []string    `json:"needs" yaml:"needs"`
+	Blocked       bool        `json:"blocked" yaml:"blocked"`
+	BlockedReason string      `json:"blocked_reason,omitempty" yaml:"blocked_reason,omitempty"`
+	Criteria      []Criterion `json:"criteria" yaml:"criteria"`
+	Body          string      `json:"body" yaml:"body"`
 }
 
 // Criterion is one pass/fail check nested in its requirement.
 type Criterion struct {
-	ID            string         `json:"id"`
-	Text          string         `json:"text"`
-	State         CriterionState `json:"state"`
-	Evidence      string         `json:"evidence,omitempty"`
-	EvidenceLevel EvidenceLevel  `json:"evidence_level"`
+	ID            string         `json:"id" yaml:"id"`
+	Text          string         `json:"text" yaml:"text"`
+	State         CriterionState `json:"state" yaml:"state"`
+	Evidence      string         `json:"evidence,omitempty" yaml:"evidence,omitempty"`
+	EvidenceLevel EvidenceLevel  `json:"evidence_level" yaml:"evidence_level"`
 }
 
 // Feature is a deliverable unit and its boundary.
 type Feature struct {
-	ID            string       `json:"id"`
-	Title         string       `json:"title"`
-	Layer         string       `json:"layer"`
-	State         FeatureState `json:"state"`
-	StateReason   string       `json:"state_reason,omitempty"`
-	Needs         []string     `json:"needs"`
-	OptionalNeeds []string     `json:"optional_needs"`
-	Specs         []string     `json:"specs"`
-	Requirements  []string     `json:"requirements"`
-	Paths         []string     `json:"paths"`
-	Blocked       bool         `json:"blocked"`
-	BlockedReason string       `json:"blocked_reason,omitempty"`
-	Body          string       `json:"body"`
+	ID            string       `json:"id" yaml:"id"`
+	Title         string       `json:"title" yaml:"title"`
+	Layer         string       `json:"layer" yaml:"layer"`
+	State         FeatureState `json:"state" yaml:"state"`
+	StateReason   string       `json:"state_reason,omitempty" yaml:"state_reason,omitempty"`
+	Needs         []string     `json:"needs" yaml:"needs"`
+	OptionalNeeds []string     `json:"optional_needs" yaml:"optional_needs"`
+	Specs         []string     `json:"specs" yaml:"specs"`
+	Requirements  []string     `json:"requirements" yaml:"requirements"`
+	Paths         []string     `json:"paths" yaml:"paths"`
+	Blocked       bool         `json:"blocked" yaml:"blocked"`
+	BlockedReason string       `json:"blocked_reason,omitempty" yaml:"blocked_reason,omitempty"`
+	Body          string       `json:"body" yaml:"body"`
 }
 
 // Spec is the contract something is built against.
 type Spec struct {
-	ID            string    `json:"id"`
-	Title         string    `json:"title"`
-	Summary       string    `json:"summary"`
-	State         SpecState `json:"state"`
-	SupersededBy  string    `json:"superseded_by,omitempty"`
-	Requirements  []string  `json:"requirements"`
-	Needs         []string  `json:"needs"`
-	Paths         []string  `json:"paths"`
-	Blocked       bool      `json:"blocked"`
-	BlockedReason string    `json:"blocked_reason,omitempty"`
-	Body          string    `json:"body"`
+	ID            string    `json:"id" yaml:"id"`
+	Title         string    `json:"title" yaml:"title"`
+	Summary       string    `json:"summary" yaml:"summary"`
+	State         SpecState `json:"state" yaml:"state"`
+	SupersededBy  string    `json:"superseded_by,omitempty" yaml:"superseded_by,omitempty"`
+	Requirements  []string  `json:"requirements" yaml:"requirements"`
+	Needs         []string  `json:"needs" yaml:"needs"`
+	Paths         []string  `json:"paths" yaml:"paths"`
+	Blocked       bool      `json:"blocked" yaml:"blocked"`
+	BlockedReason string    `json:"blocked_reason,omitempty" yaml:"blocked_reason,omitempty"`
+	Body          string    `json:"body" yaml:"body"`
 }
 
 // Option is one labelled choice on a review item.
 type Option struct {
-	Label   string `json:"label"`
-	Summary string `json:"summary"`
+	Label   string `json:"label" yaml:"label"`
+	Summary string `json:"summary" yaml:"summary"`
 }
 
 // ReviewItem records something a person may need to decide.
 type ReviewItem struct {
-	ID                   string      `json:"id"`
-	Title                string      `json:"title"`
-	Type                 ReviewType  `json:"type"`
-	Severity             Severity    `json:"severity"`
-	State                ReviewState `json:"state"`
-	RequiresUserApproval bool        `json:"requires_user_approval"`
-	Options              []Option    `json:"options"`
-	Recommendation       string      `json:"recommendation"`
-	Blocks               []string    `json:"blocks"`
-	Related              []string    `json:"related"`
-	Decision             string      `json:"decision,omitempty"`
-	Reason               string      `json:"reason,omitempty"`
-	Revisit              string      `json:"revisit,omitempty"`
-	SupersededBy         string      `json:"superseded_by,omitempty"`
-	Summary              string      `json:"summary"`
-	Body                 string      `json:"body"`
+	ID                   string      `json:"id" yaml:"id"`
+	Title                string      `json:"title" yaml:"title"`
+	Type                 ReviewType  `json:"type" yaml:"type"`
+	Severity             Severity    `json:"severity" yaml:"severity"`
+	State                ReviewState `json:"state" yaml:"state"`
+	RequiresUserApproval bool        `json:"requires_user_approval" yaml:"requires_user_approval"`
+	Options              []Option    `json:"options" yaml:"options"`
+	Recommendation       string      `json:"recommendation" yaml:"recommendation"`
+	Blocks               []string    `json:"blocks" yaml:"blocks"`
+	Related              []string    `json:"related" yaml:"related"`
+	Decision             string      `json:"decision,omitempty" yaml:"decision,omitempty"`
+	Reason               string      `json:"reason,omitempty" yaml:"reason,omitempty"`
+	Revisit              string      `json:"revisit,omitempty" yaml:"revisit,omitempty"`
+	SupersededBy         string      `json:"superseded_by,omitempty" yaml:"superseded_by,omitempty"`
+	Summary              string      `json:"summary" yaml:"summary"`
+	Body                 string      `json:"body" yaml:"body"`
 }
 
 // Document is context, a design, a runbook, a report or release notes.
 type Document struct {
-	ID           string   `json:"id"`
-	Title        string   `json:"title"`
-	Kind         string   `json:"kind"` // "prd" for PRD.md
-	Summary      string   `json:"summary"`
-	State        DocState `json:"state"`
-	Links        []string `json:"links"`
-	SupersededBy string   `json:"superseded_by,omitempty"`
-	Body         string   `json:"body"`
+	ID           string   `json:"id" yaml:"id"`
+	Title        string   `json:"title" yaml:"title"`
+	Kind         string   `json:"kind" yaml:"kind"` // "prd" for PRD.md
+	Summary      string   `json:"summary" yaml:"summary"`
+	State        DocState `json:"state" yaml:"state"`
+	Links        []string `json:"links" yaml:"links"`
+	SupersededBy string   `json:"superseded_by,omitempty" yaml:"superseded_by,omitempty"`
+	Body         string   `json:"body" yaml:"body"`
 }
 
 // Config is the workspace configuration in .david/config.yaml.
 type Config struct {
-	SchemaVersion      int               `json:"schema_version"`
-	Slug               string            `json:"slug"`
-	Name               string            `json:"name"`
-	DocsRoot           string            `json:"docs_root"`
-	ReleaseBranch      string            `json:"release_branch"`
-	ActiveCardStatuses map[string]string `json:"active_card_statuses"`
-	ApprovalGates      []string          `json:"approval_gates"`
-	Phases             []string          `json:"phases"`
-	AgentsMD           string            `json:"agents_md"`
+	SchemaVersion      int               `json:"schema_version" yaml:"schema_version"`
+	Slug               string            `json:"slug" yaml:"slug"`
+	Name               string            `json:"name" yaml:"name"`
+	DocsRoot           string            `json:"docs_root" yaml:"docs_root"`
+	ReleaseBranch      string            `json:"release_branch" yaml:"release_branch"`
+	ActiveCardStatuses map[string]string `json:"active_card_statuses" yaml:"active_card_statuses"`
+	ApprovalGates      []string          `json:"approval_gates" yaml:"approval_gates"`
+	Phases             []string          `json:"phases" yaml:"phases"`
+	AgentsMD           string            `json:"agents_md" yaml:"agents_md"`
 }
 
 // Priority is the MoSCoW priority of a requirement.
