@@ -223,7 +223,7 @@ Evidence resolver rule: parse `^"(.+)" -- ([^:]+):([1-9][0-9]*)$`; resolve `<pat
 | `version` | `--json` |
 | `completion` | `bash\|zsh\|fish` |
 
-Aliases kept through 1.x `[READ: PRD D5]`: `lint` dispatches to `check --only lint`, `verify` to `check --evidence`, `scan-prd` to `check --prd-refs`, `doc read REF` to `show REF --body`. Aliases add no stderr note, so their stdout is byte-identical to the target.
+Aliases kept through 1.x `[READ: PRD D5]`: `lint` and `verify` are cobra `Aliases` on `check`, so they take the same flags, produce byte-identical stdout and the same exit codes, and cannot drift from the command they name. `doc read REF` is deliberately not a command: it is documented as `show REF --body`, and a wrapper would duplicate `show`'s section handling for no gain. `scan-prd` is **not shipped in 1.0**: the PRD scan it would run (every requirements row in `docs/PRD.md` mapping to an `R#`, and every `R#` appearing in a row) does not exist, and an alias to nothing is worse than no alias. The earlier revision of this paragraph named the flags `--only lint`, `--evidence` and `--prd-refs`; none of those flags was ever implemented, which is why the claim is replaced rather than extended.
 
 Exit codes: **0** success (warnings allowed); **1** one or more errors or a refusal (`validate`, `check`, `new` overwrite, an approval-gated write); **2** cannot run (workspace not found, unsupported `schema_version`, unreadable config or card file, `git` missing for `--rev`/`--diff`, bad flags). `next` always exits 0 because it is advice `[DESIGN]`.
 
@@ -241,7 +241,7 @@ check: 0 errors, 2 warnings
 
 The reference `list A` (one line per criterion) is superseded: criteria are nested and appear under `show R14` `[READ: PRD section 6 rule 2]`. `graph` emits Mermaid `graph LR` with one node and one edge per line; `--critical` emits `critical path (N): F1 -> F2 -> ...`. `trace REF` prints requirement, feature, criteria, spec, code paths and evidence locations as an indented tree. `show REF --body --section H` slices a Markdown body by heading, fence-aware, bounded by `--max-chars`. The fixed step texts are in the action table below.
 
-`next` rule order and tie-breaks: (1) a pending review that requires approval and blocks the top candidate forces `user_review`; (2) among eligible items, priority `must` > `should` > `could`; (3) then lowest numeric ID; (4) then situation rules in table order. Inputs are item states, links, `needs`, priority, phase, `blocked` and review states `[READ: PRD section 9]`.
+`next` rule order and tie-breaks: (1) a pending review that requires approval and blocks the top candidate forces `user_review`; (2) among eligible items, priority `must` > `should` > `could`; (3) then lowest numeric ID; (4) then situation rules in table order. Inputs are item states, links, `needs`, priority, phase, `blocked` and review states `[READ: PRD section 9]`. When the workspace contains no features at all, a draft requirement is ready on statement, rationale and one criterion instead of a feature link; with any feature present the rule below is unchanged `[GD-44]`.
 
 | Situation | Action | Fixed step text |
 |---|---|---|
@@ -252,6 +252,8 @@ The reference `list A` (one line per criterion) is superseded: criteria are nest
 | R `in_progress`, a criterion `not_run` | `verify` | Run the checks for each not_run criterion; record evidence; run david validate and david check. |
 | R `in_progress`, all criteria passed or waived | `close` | Set R14 state to done only when every criterion is passed or waived; run david check. |
 | nothing eligible | `done` or `blocked` | All eligible items are done; review david status. / Resolve the listed pending reviews or dependency gaps. |
+
+For a workspace with no features, `define` uses the flat step text `Write the statement, rationale and one criterion in docs/requirements/R14-*.yaml; run david validate <file>.` instead; the text in the table above stays byte-identical whenever any feature exists `[GD-44]`.
 
 `status` prints counts by kind and state, computed progress per feature and per phase, pending reviews by severity, the next action and the validate/check problem counts `[READ: PRD section 9]`. `review` prints pending items by severity with recommendation and what each blocks `[READ: PRD section 8]`. `doctor` is read-only: workspace found, schema version, docs root, block state, unmanaged Markdown with the front matter each would need, duplicate IDs, git remote present `[READ: PRD section 10]`.
 
@@ -398,7 +400,7 @@ The same tree read as 800 git blobs `[PROBED: A6]`; file creation of the 800 fil
 Deviations from the requirements or repository documents (proposals only; no repository file was edited):
 
 1. PRD section 10 calls the config directory a proposed name; this design confirms `.david/` as ruled in D3.
-2. PRD D5 leaves aliases to the design; this design keeps `lint`, `verify`, `scan-prd` and `doc read` as thin aliases with no stderr note.
+2. PRD D5 leaves aliases to the design; this design keeps `lint` and `verify` as cobra aliases of `check`, documents `doc read REF` as `show REF --body`, and leaves `scan-prd` unshipped until the PRD scan exists (A8).
 3. The PRD's 4,000-character block budget is kept; the reference prototype's block was smaller, so a new recipe may fit only if another is shortened.
 4. GoReleaser's documentation site could not be read under the network allowance; the choice to defer it is therefore based on the GitHub repository only.
 

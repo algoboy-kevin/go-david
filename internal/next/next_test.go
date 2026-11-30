@@ -261,6 +261,64 @@ func TestStepTexts(t *testing.T) {
 	}
 }
 
+// flatWorkspace is a workspace with one draft requirement, a statement, a
+// rationale and one criterion, but no features and no specs at all.
+func flatWorkspace() Input {
+	in := base()
+	in.Features = nil
+	in.Specs = nil
+	in.Reviews = nil
+	in.Requirements = []model.Requirement{
+		req("R14", "Reconnect on feed drop", "must", "draft", "v0.1", nil, nil,
+			criterion("R14.1", model.CritNotRun)),
+	}
+	in.Paths = []string{
+		".david/config.yaml",
+		"docs/requirements/R14-reconnect-on-feed-drop.yaml",
+	}
+	return in
+}
+
+// TestDefineReadinessConditional pins the A8 draft rule in both workspace
+// shapes. With no features the rule asks for statement, rationale and one
+// criterion; with any feature it keeps today's text byte-for-byte.
+func TestDefineReadinessConditional(t *testing.T) {
+	const flatWhy = "a statement, rationale and criterion are needed"
+	const linkedWhy = "a statement, rationale, criterion and feature link are needed"
+	const flatStep = "Write the statement, rationale and one criterion in docs/requirements/R14-*.yaml; run david validate docs/requirements/R14-reconnect-on-feed-drop.yaml."
+	const linkedStep = "Write the statement, rationale, one criterion and a feature link in docs/requirements/R14-*.yaml; run david validate docs/requirements/R14-reconnect-on-feed-drop.yaml."
+
+	linked := base()
+	linked.Specs = nil
+	linked.Requirements[0].State = model.ReqDraft
+	for _, tc := range []struct {
+		name   string
+		in     Input
+		why    string
+		step   string
+		forbid string
+	}{
+		{name: "no features", in: flatWorkspace(), why: flatWhy, step: flatStep, forbid: "feature link"},
+		{name: "with features", in: linked, why: linkedWhy, step: linkedStep},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := decide(t, tc.in, Options{})
+			if got[0].Action != ActionDefine {
+				t.Fatalf("action = %q, want define", got[0].Action)
+			}
+			if !strings.Contains(got[0].Why, tc.why) {
+				t.Errorf("why = %q, want it to contain %q", got[0].Why, tc.why)
+			}
+			if tc.forbid != "" && strings.Contains(got[0].Why, tc.forbid) {
+				t.Errorf("why = %q, must not contain %q", got[0].Why, tc.forbid)
+			}
+			if got[0].Steps != tc.step {
+				t.Errorf("steps:\n got %q\nwant %q", got[0].Steps, tc.step)
+			}
+		})
+	}
+}
+
 // TestDeterministic permutes every input slice and requires the same advice.
 func TestDeterministic(t *testing.T) {
 	in := base()
@@ -367,8 +425,10 @@ func goldenCases() []goldenCase {
 	specify.Specs = nil
 	define := specify
 	define.Requirements[0].State = model.ReqDraft
+	defineFlat := flatWorkspace()
 	return []goldenCase{
 		{name: "define", in: define, opt: Options{Limit: 1}},
+		{name: "define-flat", in: defineFlat, opt: Options{Limit: 1}},
 		{name: "specify", in: specify, opt: Options{Limit: 1}},
 		{name: "implement", in: base(), opt: Options{Limit: 1}},
 		{name: "verify", in: verify, opt: Options{Limit: 1}},

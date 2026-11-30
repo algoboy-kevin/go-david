@@ -516,3 +516,31 @@ func TestRunCheckReportsConfigProblemNotInitHint(t *testing.T) {
 		t.Errorf("stderr = %q, must not tell the reader to re-init", got)
 	}
 }
+
+// lint and verify are the historical spellings of check (PRD D5). They are
+// cobra aliases, so the only thing to pin is that the front door resolves them
+// to check and the output is byte-identical — a second command would be a
+// second implementation.
+func TestAliasesResolveToCheck(t *testing.T) {
+	dir := newTestWorkspace(t)
+	writeTestFile(t, filepath.Join(dir, "docs", "requirements", "R14-a.yaml"), checkRequirementYAML)
+	t.Chdir(dir)
+
+	runIt := func(args ...string) (int, string, string) {
+		t.Helper()
+		var out, errb bytes.Buffer
+		code := run(args, &out, &errb)
+		return code, out.String(), errb.String()
+	}
+
+	wantCode, wantOut, wantErr := runIt("check")
+	for _, alias := range []string{"lint", "verify"} {
+		code, out, errOut := runIt(alias)
+		if code != wantCode || out != wantOut || errOut != wantErr {
+			t.Errorf("%s = (%d, %q, %q), want check's (%d, %q, %q)", alias, code, out, errOut, wantCode, wantOut, wantErr)
+		}
+	}
+	if _, out, _ := runIt("lint", "--help"); !strings.Contains(out, "check") {
+		t.Errorf("lint --help does not describe check: %q", out)
+	}
+}
