@@ -7,6 +7,7 @@ import (
 	"io"
 	"sort"
 
+	"github.com/algoboy-kevin/go-david/internal/output"
 	"github.com/algoboy-kevin/go-david/internal/source"
 	"github.com/algoboy-kevin/go-david/internal/validate"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
@@ -42,9 +43,8 @@ func runValidate(e env, args []string) error {
 	switch *format {
 	case "text":
 	case "github":
-		// The GitHub annotation syntax is GD-14's deliverable. The flag is
-		// accepted here so callers can pass it now; the problem lines it
-		// prints are today identical to --format text.
+		// Render through the renderer check shares; text and JSON paths below
+		// are unchanged, so their goldens stay byte-identical.
 	default:
 		return &cliError{Code: exitUsage, Msg: fmt.Sprintf("unknown --format %q", *format), Fix: "use --format text or --format github"}
 	}
@@ -65,6 +65,24 @@ func runValidate(e env, args []string) error {
 			return fmt.Errorf("render validate json: %w", err)
 		}
 		fmt.Fprintf(e.Stdout, "%s\n", b)
+	} else if *format == "github" {
+		// Every validation problem is an error annotation on its file; the
+		// code is internal only because workflow commands do not print it.
+		findings := make([]workspace.Finding, 0)
+		for _, r := range results {
+			for _, p := range r.Problems {
+				message := p.Message
+				if p.Field != "" {
+					message = p.Field + ": " + message
+				}
+				message += " | fix: " + p.Fix
+				findings = append(findings, workspace.Finding{
+					Code: "schema_validation", Severity: workspace.SevError,
+					File: p.Path, Field: p.Field, Message: message, Fix: p.Fix,
+				})
+			}
+		}
+		fmt.Fprint(e.Stdout, output.Annotations(findings))
 	} else {
 		fmt.Fprint(e.Stdout, validate.Text(results))
 	}

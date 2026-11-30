@@ -18,27 +18,28 @@ import (
 )
 
 // newCheckFlagSet builds the flag set for
-// `david check [--json] [--strict] [--rev REF]` (A8). `--diff` and
-// `--format github` belong to later cards and are deliberately not accepted.
-func newCheckFlagSet() (*flag.FlagSet, *bool, *bool, *string) {
+// `david check [--json] [--strict] [--rev REF] [--diff BASE] [--format F]` (A8).
+func newCheckFlagSet() (*flag.FlagSet, *bool, *bool, *string, *string, *string) {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	showJSON := fs.Bool("json", false, "print one schema:1 JSON object")
 	strict := fs.Bool("strict", false, "exit 1 on any warning as well as any error")
 	rev := fs.String("rev", "", "resolve evidence at this git revision")
-	return fs, showJSON, strict, rev
+	diff := fs.String("diff", "", "compare criteria against the merge-base of this ref and HEAD")
+	format := fs.String("format", "text", "output format: text or github")
+	return fs, showJSON, strict, rev, diff, format
 }
 
 // runCheck is the I/O half of the check verb: it is the only place in this
 // card that reads the workspace or writes to stdout/stderr. It returns the A8
 // exit code: 0 clean, 1 findings or a loader refusal, 2 cannot run.
 func runCheck(args []string, stdout, stderr io.Writer) int {
-	fs, showJSON, strict, rev := newCheckFlagSet()
+	fs, showJSON, strict, rev, diff, format := newCheckFlagSet()
 	for _, a := range args {
 		if a == "--help" || a == "-h" || a == "-help" {
 			fs.SetOutput(stdout)
 			fs.Usage = func() {
-				fmt.Fprintln(stdout, "usage: david check [--json] [--strict] [--rev REF]")
+				fmt.Fprintln(stdout, "usage: david check [--json] [--strict] [--rev REF] [--diff BASE] [--format text|github]")
 				fmt.Fprintln(stdout, "check references, duplicate IDs and dependency cycles")
 				fs.PrintDefaults()
 			}
@@ -48,21 +49,36 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 	}
 	positional, err := parseInterspersed(fs, args)
 	if err != nil {
-		fmt.Fprintf(stderr, "david check: %v\nfix: pass --json or --strict\n", err)
+		fmt.Fprintf(stderr, "david check: %v\nfix: pass --json, --strict, --rev, --diff or --format\n", err)
 		return exitUsage
 	}
 	if len(positional) != 0 {
-		fmt.Fprintf(stderr, "david check: takes no arguments, got %d\nfix: run david check [--json] [--strict]\n", len(positional))
+		fmt.Fprintf(stderr, "david check: takes no arguments, got %d\nfix: run david check with flags only\n", len(positional))
+		return exitUsage
+	}
+	switch *format {
+	case "text", "github":
+	default:
+		fmt.Fprintf(stderr, "david check: unknown --format %q\nfix: use --format text or --format github\n", *format)
 		return exitUsage
 	}
 
-	// Build the revision source before touching the workspace: an unknown rev
-	// or a missing git is exit 2, never a silent working-tree fallback (A6).
+	// Build the revision sources before touching the workspace: an unknown rev
+	// or base, or a missing git, is exit 2, never a silent working-tree
+	// fallback (A6).
 	var gitSrc *gitSource
 	if *rev != "" {
 		gitSrc, err = newGitSource(".", *rev)
 		if err != nil {
 			fmt.Fprintf(stderr, "david check --rev %s: %v\nfix: install git or omit --rev\n", *rev, err)
+			return exitUsage
+		}
+	}
+	var baseSHA string
+	if *diff != "" {
+		baseSHA, err = diffBase(".", *diff)
+		if err != nil {
+			fmt.Fprintf(stderr, "david check --diff %s: %v\nfix: install git or omit --diff\n", *diff, err)
 			return exitUsage
 		}
 	}
@@ -122,6 +138,18 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 		reader = gitSrc.Read
 	}
 	findings = append(findings, gates.CheckEvidence(items, reader)...)
+
+	// --diff compares the merge-base side with the current working tree, so
+	// an uncommitted edit is seen exactly like a committed one. criterion_edited_to_pass
+	// is an error under A7 and joins the same sorted finding stream.
+	if *diff != "" {
+		added, err := diffFindings(".", baseSHA, cfg.DocsRoot, items, itemFiles(paths))
+		if err != nil {
+			fmt.Fprintf(stderr, "david check --diff %s: %v\nfix: install git or omit --diff\n", *diff, err)
+			return exitUsage
+		}
+		findings = append(findings, added...)
+	}
 	findings = workspace.SortFindings(findings)
 
 	errors, warnings := countFindings(findings)
@@ -132,6 +160,10 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 			return exitUsage
 		}
 		fmt.Fprintf(stdout, "%s\n", b)
+	} else if *format == "github" {
+		// No footer in github format: workflow commands must be the only
+		// lines on stdout. --json above wins over --format.
+		fmt.Fprint(stdout, output.Annotations(findings))
 	} else {
 		fmt.Fprint(stdout, renderCheckText(findings))
 	}

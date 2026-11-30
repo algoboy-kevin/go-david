@@ -390,7 +390,11 @@ func TestRunCheckExitCodes(t *testing.T) {
 		{"help", []string{"--help"}, exitOK},
 		{"bad flag", []string{"--nope"}, exitUsage},
 		{"positional", []string{"R14"}, exitUsage},
-		{"later-card flag", []string{"--diff", "HEAD"}, exitUsage},
+		// --diff is real now (GD-14): this fixture has a bare .git directory and
+		// no commits, so merge-base cannot resolve HEAD and the verb refuses to
+		// run. A ref that exists is covered in check_diff_test.go.
+		{"diff without history", []string{"--diff", "HEAD"}, exitUsage},
+		{"bad format", []string{"--format", "nope"}, exitUsage},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Chdir(clean)
