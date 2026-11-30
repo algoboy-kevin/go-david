@@ -1,0 +1,66 @@
+#!/bin/sh
+# david pre-commit hook (GD-28). Written to .david/hooks/pre-commit only by
+# `david hook install`. Runs `david validate` on the staged item files under
+# the docs root and blocks the commit on any finding.
+#
+# To run it on every commit, point git at the directory that holds it:
+#   git config core.hooksPath .david/hooks
+# (git does not run a hook from .david/hooks until you do that).
+
+if ! command -v david >/dev/null 2>&1; then
+	echo "pre-commit: david is not on PATH, so the staged items were NOT validated; commit blocked." >&2
+	echo "fix: install david and put it on PATH, or remove .david/hooks from core.hooksPath to skip the hook" >&2
+	exit 1
+fi
+
+# docs_root comes from .david/config.yaml; the default matches `david init`.
+root=docs
+if [ -f .david/config.yaml ]; then
+	v=$(sed -n 's/^docs_root:[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}[[:space:]]*$/\1/p' .david/config.yaml | head -n 1)
+	if [ -n "$v" ]; then
+		root=$v
+	fi
+fi
+root=${root%/}
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR) || {
+	echo "pre-commit: cannot list staged files with git; commit blocked." >&2
+	echo "fix: run the commit from inside the repository" >&2
+	exit 1
+}
+
+# Keep only the paths david treats as items (same rule as validate.KindFor):
+# PRD.md, or a file directly inside requirements/, features/, specs/,
+# reviews/ or supporting/, all under the docs root.
+set --
+while IFS= read -r f; do
+	[ -n "$f" ] || continue
+	case "$f" in
+		"$root"/*) ;;
+		*) continue ;;
+	esac
+	base=${f##*/}
+	dir=${f%/*}
+	parent=${dir##*/}
+	if [ "$base" = "PRD.md" ]; then
+		set -- "$@" "$f"
+		continue
+	fi
+	case "$parent" in
+		requirements|features|specs|reviews|supporting) set -- "$@" "$f" ;;
+	esac
+done <<EOF
+$staged
+EOF
+
+if [ $# -eq 0 ]; then
+	exit 0
+fi
+
+david validate "$@"
+code=$?
+if [ "$code" -ne 0 ]; then
+	echo "pre-commit: david validate failed; fix the problems above, git add the files, and commit again." >&2
+	exit "$code"
+fi
+exit 0
