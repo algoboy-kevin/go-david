@@ -10,7 +10,17 @@ Coding agents navigate a repository by reading its files. Product knowledge kept
 
 ## Install
 
-### 1. Prebuilt binary (recommended)
+### 1. The install script (recommended)
+
+```sh
+sh scripts/install.sh                 # latest release, into the first writable PATH dir
+sh scripts/install.sh --version 1.0.0 # a pinned release
+sh scripts/install.sh --dest ~/bin    # somewhere specific
+```
+
+It downloads the archive for this OS and architecture, **verifies it against the release's `checksums.txt`**, installs the binary, and prints `david version`. Running it again is the update. `sh scripts/install.sh --help` lists the flags; if it reports that the destination is not on `PATH`, see [macOS: get `david` on your PATH](#macos-get-david-on-your-path).
+
+### 2. Prebuilt archive, by hand
 
 Each release publishes four archives and one checksum file:
 
@@ -36,7 +46,7 @@ david version
 
 The binary is static (`CGO_ENABLED=0`), so it runs on a stock macOS or glibc Linux with nothing else installed.
 
-### 2. Go toolchain
+### 3. Go toolchain
 
 Requires Go 1.26 or newer (the floor set by the `go` line in `go.mod`).
 
@@ -46,7 +56,7 @@ go install github.com/algoboy-kevin/go-david/cmd/david@v1.0.0
 
 `@latest` also works once a release is tagged. The binary lands in `$(go env GOPATH)/bin`; make sure that directory is on `PATH`.
 
-### 3. From a checkout
+### 4. From a checkout
 
 ```sh
 git clone https://github.com/algoboy-kevin/go-david
@@ -55,7 +65,7 @@ make build          # writes ./david (GOFLAGS=-mod=readonly go build -o david ./
 make test           # the gates CI runs: gofmt, vet, build, go test -race
 ```
 
-### 4. Shell completion and the pre-commit hook (optional)
+### 5. Shell completion and the pre-commit hook (optional)
 
 ```sh
 david completion zsh > "${fpath[1]}/_david"     # bash, zsh, fish, powershell
@@ -63,6 +73,52 @@ david hook install                              # refuse a commit that fails dav
 ```
 
 `david version` prints `david v1.0.0 (<commit>) go1.26.5` — the commit is there so a bug report can name the exact build.
+
+## macOS: get `david` on your PATH
+
+`install.sh` puts the binary in a writable PATH directory when it can find one. If it cannot, or if you built from the repository yourself, this is the whole job — pick where the binary lives, then tell zsh about that directory.
+
+**Build from the repository and install to `~/bin`:**
+
+```sh
+git clone https://github.com/algoboy-kevin/go-david
+cd go-david
+make build                                   # ./david in the checkout
+mkdir -p ~/bin
+install -m 0755 david ~/bin/david
+```
+
+**Add that directory to your shell.** macOS `zsh` reads `~/.zshrc` for every interactive shell:
+
+```sh
+echo 'export PATH="$HOME/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc                              # or open a new terminal tab
+which david                                  # /Users/you/bin/david
+david version                                # david v1.0.0 (23c113e) go1.26.11
+```
+
+If you put the binary somewhere else, export that directory instead: `install.sh --dest ~/.local/bin` → `export PATH="$HOME/.local/bin:$PATH"`; `go install` → `export PATH="$(go env GOPATH)/bin:$PATH"`.
+
+**`~/.zshrc` versus `~/.zshenv`.** `~/.zshrc` is read by *interactive* shells, which covers your terminal and every agent that starts one. Non-interactive `sh -c` runs, cron jobs, and GUI apps launched from Finder do not read it. If something still cannot find `david` after `source ~/.zshrc`, put the same `export PATH=...` line in `~/.zshenv` instead — zsh reads that file for every shell, interactive or not.
+
+**Undo.** Remove the `export PATH` line from the file you added it to, then delete the binary (`rm ~/bin/david`). Nothing else is installed: no daemon, no config in `$HOME`, no completion file unless you asked for one.
+
+## Updating
+
+`david` has no network access at runtime and never updates itself. Ask it what you have, then install the newer release the same way you installed the first one:
+
+```sh
+david version                    # david v1.0.0 (23c113e) go1.26.11
+sh scripts/install.sh            # the latest release, checksum-verified
+```
+
+If you installed with `go install`, update with the toolchain instead:
+
+```sh
+go install github.com/algoboy-kevin/go-david/cmd/david@latest
+```
+
+Pin a version when a project depends on exact behaviour: `--version 1.0.0` for the script, `@v1.0.0` for `go install`. Nothing in a workspace is tied to the binary version — `.david/config.yaml` carries `schema_version` for the on-disk shape, and `david check` reports `schema_version_unsupported` if a workspace needs a newer `david` than the one you are running.
 
 ## Quickstart: your first workspace
 
