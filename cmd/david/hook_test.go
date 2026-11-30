@@ -169,6 +169,24 @@ func TestHookValidatesStagedItems(t *testing.T) {
 	if code, stderr := runHook(t, dir, pathWithDavid); code == 0 {
 		t.Fatalf("valid+invalid staged: exit 0, want non-zero; stderr %q", stderr)
 	}
+
+	// The hook validates ITEMS, not everything under the docs root: a staged
+	// prose file beside a valid item must not fail the commit. Without this case
+	// the item-path filter could be deleted and every test still passed.
+	runGit(t, dir, "reset", "-q")
+	note := filepath.Join("docs", "notes.md")
+	writeTestFile(t, filepath.Join(dir, note), "# Notes\n\nnot an item, no front matter\n")
+	runGit(t, dir, "add", "--", valid, note)
+	if code, stderr := runHook(t, dir, pathWithDavid); code != 0 {
+		t.Fatalf("staged non-item beside a valid item: exit %d, want 0 (it is not an item); stderr %q", code, stderr)
+	}
+
+	// Only a non-item staged: nothing to validate, so the hook passes.
+	runGit(t, dir, "reset", "-q")
+	runGit(t, dir, "add", "--", note)
+	if code, stderr := runHook(t, dir, pathWithDavid); code != 0 {
+		t.Fatalf("only a non-item staged: exit %d, want 0; stderr %q", code, stderr)
+	}
 }
 
 func TestHookFailsHonestlyWithoutDavidOnPath(t *testing.T) {

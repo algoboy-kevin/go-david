@@ -31,6 +31,7 @@ const wantUsage = "david - manage a project's product documents as files\n" +
 	"  doctor      report workspace health and unmanaged Markdown (read-only)\n" +
 	"  graph       print the feature dependency graph\n" +
 	"  help        Help about any command\n" +
+	"  hook        manage the optional pre-commit hook\n" +
 	"  init        create the workspace skeleton and config\n" +
 	"  list        print one line per item\n" +
 	"  new         scaffold one item with the next free ID\n" +
