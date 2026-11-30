@@ -176,6 +176,9 @@ func runInitBody(fl *initFlags, stdout, stderr io.Writer) int {
 				fmt.Fprintf(stderr, "david init: %v\n", err)
 			}
 		}
+		if _, _, err := initGuides(root, true, stdout); err != nil {
+			fmt.Fprintf(stderr, "david init: %v\n", err)
+		}
 		if !*fl.dryRun {
 			fmt.Fprintln(stdout, "fix: re-run with --yes to write")
 		}
@@ -212,6 +215,12 @@ func runInitBody(fl *initFlags, stdout, stderr io.Writer) int {
 		}
 		created++
 	}
+
+	guideCreated, guideSkipped, err := initGuides(root, false, stdout)
+	if err != nil {
+		return initUsage(stderr, fmt.Sprintf("write guides: %v", err), "check that the repository is writable")
+	}
+	created, skipped = created+guideCreated, skipped+guideSkipped
 
 	if !*fl.noAgentsMD {
 		_, statErr := os.Stat(blockPath)

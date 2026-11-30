@@ -145,6 +145,7 @@ func runCheckBody(fl *checkFlags, positional []string, stdout, stderr io.Writer)
 	// are already part of gates.Check (verified, not duplicated here).
 	findings = append(findings, gates.CheckApproval(items, cfg)...)
 	findings = append(findings, checkMissingSections(items, cfg)...)
+	findings = append(findings, checkGuideDrift(src)...)
 
 	// The evidence resolver is the only gate that needs a source: the working
 	// tree through Source, or one revision through a single git batch (A6).

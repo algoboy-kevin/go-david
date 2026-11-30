@@ -11,5 +11,8 @@ create  docs/features/
 create  docs/specs/
 create  docs/reviews/
 create  docs/supporting/
+create  .david/guides/items.md
+create  .david/guides/reviews.md
+create  .david/guides/workflow.md
 create  AGENTS.md
-init: 14 created, 0 skipped
+init: 17 created, 0 skipped
