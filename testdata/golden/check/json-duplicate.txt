@@ -1,0 +1,1 @@
+{"schema":1,"command":"check","ok":false,"errors":1,"warnings":0,"findings":[{"code":"duplicate_id","severity":"error","ref":"R14","file":"docs/requirements/R14-a.yaml","field":"","message":"docs/requirements/R14-a.yaml, docs/requirements/R14-b.yaml","fix":"delete or renumber the second item"}]}

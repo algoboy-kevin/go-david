@@ -1,0 +1,2 @@
+error  dependency_cycle  F1  F1 -> F2 -> F1  remove one edge in the cycle
+check: 1 errors, 0 warnings
