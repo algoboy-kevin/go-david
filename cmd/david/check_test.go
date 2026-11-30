@@ -189,12 +189,7 @@ func readCheckGolden(t *testing.T, name string) string {
 // it calls runCheck directly — the same function runCheckExit delegates to.
 func runCheckCommand(t *testing.T, args []string, stdout, stderr io.Writer) int {
 	t.Helper()
-	for _, v := range verbs() {
-		if v.Name == "check" {
-			return run(append([]string{"check"}, args...), stdout, stderr)
-		}
-	}
-	return runCheck(args, stdout, stderr)
+	return run(append([]string{"check"}, args...), stdout, stderr)
 }
 
 func TestRunCheckClean(t *testing.T) {

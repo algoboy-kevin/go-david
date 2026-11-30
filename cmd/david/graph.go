@@ -3,43 +3,55 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"strings"
 
 	"github.com/algoboy-kevin/go-david/internal/output"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
-// newGraphFlagSet builds the flag set for `david graph [--critical] [--json]`
-// (A8). graph takes no positional arguments.
-func newGraphFlagSet() (*flag.FlagSet, *bool, *bool) {
-	fs := flag.NewFlagSet("graph", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
-	critical := fs.Bool("critical", false, "print the critical path")
-	showJSON := fs.Bool("json", false, "print one schema:1 JSON object")
-	return fs, critical, showJSON
+// graphFlags is the single set of options graph parses from pflag.
+type graphFlags struct {
+	critical *bool
+	showJSON *bool
+}
+
+// bindGraphFlags binds `david graph [--critical] [--json]` (A8) to pflag.
+func bindGraphFlags(fs *pflag.FlagSet) *graphFlags {
+	return &graphFlags{
+		critical: bindBool(fs, "critical", false, "print the critical path"),
+		showJSON: bindBool(fs, "json", false, "print one schema:1 JSON object"),
+	}
+}
+
+func newGraphCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:           "graph",
+		Short:         "print the feature dependency graph",
+		SilenceErrors: true,
+		SilenceUsage:  true,
+	}
+	cmd.SetFlagErrorFunc(flagErrorFunc("graph", "pass --critical or --json"))
+	fl := bindGraphFlags(cmd.Flags())
+	cmd.RunE = verbRun("graph", func(_ *cobra.Command, positional []string) int {
+		return runGraphBody(fl, positional, cmd.OutOrStdout(), cmd.ErrOrStderr())
+	})
+	return cmd
+}
+
+func runGraph(args []string, stdout, stderr io.Writer) int {
+	return executeCommand(newGraphCmd(), args, stdout, stderr)
 }
 
 // runGraph is the I/O half of the graph verb. It returns the A8 exit code: 0
 // on success, 1 on a refusal (a cycle or a loader finding), 2 when it cannot
 // run (bad flag or no workspace). The parent registers this function with the
 // dispatcher; register nothing here.
-func runGraph(args []string, stdout, stderr io.Writer) int {
-	fs, critical, showJSON := newGraphFlagSet()
-	for _, a := range args {
-		if a == "--help" || a == "-h" || a == "-help" {
-			fs.SetOutput(stdout)
-			_ = fs.Parse([]string{"--help"})
-			return exitOK
-		}
-	}
-	positional, err := parseInterspersed(fs, args)
-	if err != nil {
-		fmt.Fprintf(stderr, "david graph: %v\nfix: pass --critical or --json\n", err)
-		return exitUsage
-	}
+func runGraphBody(fl *graphFlags, positional []string, stdout, stderr io.Writer) int {
+	critical, showJSON := fl.critical, fl.showJSON
 	if len(positional) != 0 {
 		fmt.Fprintf(stderr, "david graph: takes no arguments, got %d\nfix: run david graph [--critical] [--json]\n", len(positional))
 		return exitUsage

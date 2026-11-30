@@ -3,26 +3,62 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"strings"
 	"testing"
 )
 
+// registeredVerb checks the cobra root, not a verb table: a verb absent from
+// the root answers "unknown command" in the shipped binary.
+func registeredVerb(name string) bool {
+	for _, c := range newRootCmd(io.Discard, io.Discard).Commands() {
+		if c.Name() == name {
+			return true
+		}
+	}
+	return false
+}
+
+// wantUsage pins cobra's root help screen byte for byte.
 const wantUsage = "david - manage a project's product documents as files\n" +
-	"usage: david <command> [flags] [arguments]\n" +
-	"commands:\n" +
-	"  check     check references, duplicate IDs and dependency cycles\n" +
-	"  graph     print the feature dependency graph\n" +
-	"  init      create the workspace skeleton and config\n" +
-	"  list      print one line per item\n" +
-	"  new       scaffold one item with the next free ID\n" +
-	"  review    print pending reviews or one review's detail\n" +
-	"  show      print one item's detail or body\n" +
-	"  trace     print the connected tree for one item\n" +
-	"  validate  check item files against their schema\n" +
-	"  version   print the version\n" +
-	"run 'david <command> --help' for a command's flags\n"
+	"\n" +
+	"Usage:\n" +
+	"  david [command]\n" +
+	"\n" +
+	"Available Commands:\n" +
+	"  check       check references, duplicate IDs and dependency cycles\n" +
+	"  completion  Generate the autocompletion script for the specified shell\n" +
+	"  graph       print the feature dependency graph\n" +
+	"  help        Help about any command\n" +
+	"  init        create the workspace skeleton and config\n" +
+	"  list        print one line per item\n" +
+	"  new         scaffold one item with the next free ID\n" +
+	"  review      print pending reviews or one review's detail\n" +
+	"  show        print one item's detail or body\n" +
+	"  trace       print the connected tree for one item\n" +
+	"  validate    check item files against their schema\n" +
+	"  version     print the version\n" +
+	"\n" +
+	"Flags:\n" +
+	"  -h, --help   help for david\n" +
+	"\n" +
+	"Use \"david [command] --help\" for more information about a command.\n"
 
 const unknownVersionFix = "fix: run 'david --help' for the list of commands\n"
+
+// TestCompletionRegistered pins the A8 completion verb, which cobra supplies.
+func TestCompletionRegistered(t *testing.T) {
+	if !registeredVerb("completion") {
+		t.Fatal("cobra root does not register completion")
+	}
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"completion", "bash"}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("completion bash = %d, want %d (stderr %q)", code, exitOK, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "bash completion V2 for david") && !strings.Contains(stdout.String(), "complete -o default") {
+		t.Fatalf("completion bash stdout does not look like a script: %.120q", stdout.String())
+	}
+}
 
 func TestRun(t *testing.T) {
 	tests := []struct {
@@ -95,6 +131,15 @@ func TestRun(t *testing.T) {
 		{
 			name:       "version extra argument",
 			args:       []string{"version", "extra"},
+			wantCode:   exitUsage,
+			wantStdout: "",
+			wantStderr: "david version: version takes no arguments\n",
+		},
+		{
+			// -- ends flag parsing: --json is a positional here, so version
+			// refuses it instead of printing JSON.
+			name:       "version terminator",
+			args:       []string{"version", "--", "--json"},
 			wantCode:   exitUsage,
 			wantStdout: "",
 			wantStderr: "david version: version takes no arguments\n",

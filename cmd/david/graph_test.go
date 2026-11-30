@@ -48,12 +48,7 @@ func readGraphCmdGolden(t *testing.T, dir, name string) string {
 // assertions below are identical on both paths.
 func runGraphCommand(t *testing.T, args []string, stdout, stderr io.Writer) int {
 	t.Helper()
-	for _, v := range verbs() {
-		if v.Name == "graph" {
-			return run(append([]string{"graph"}, args...), stdout, stderr)
-		}
-	}
-	return runGraph(args, stdout, stderr)
+	return run(append([]string{"graph"}, args...), stdout, stderr)
 }
 
 func TestRunGraphGoldens(t *testing.T) {

@@ -2,44 +2,60 @@ package main
 
 import (
 	"errors"
-	"flag"
 	"fmt"
-	"io"
 	"sort"
 
 	"github.com/algoboy-kevin/go-david/internal/output"
 	"github.com/algoboy-kevin/go-david/internal/source"
 	"github.com/algoboy-kevin/go-david/internal/validate"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
-// newValidateFlagSet builds the flag set for `david validate [paths...]
-// [--json] [--format github]` (A8).
-func newValidateFlagSet() (*flag.FlagSet, *bool, *string) {
-	fs := flag.NewFlagSet("validate", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
-	showJSON := fs.Bool("json", false, "print one schema:1 JSON object")
-	format := fs.String("format", "text", "output format: text or github")
-	return fs, showJSON, format
+// validateFlags is the single set of options validate parses from pflag.
+type validateFlags struct {
+	showJSON *bool
+	format   *string
 }
 
-// runValidate is the I/O half of the validate verb: it finds the files, reads
+// bindValidateFlags binds `david validate [paths...] [--json] [--format github]`
+// (A8) to pflag.
+func bindValidateFlags(fs *pflag.FlagSet) *validateFlags {
+	return &validateFlags{
+		showJSON: bindBool(fs, "json", false, "print one schema:1 JSON object"),
+		format:   bindString(fs, "format", "text", "output format: text or github"),
+	}
+}
+
+func newValidateCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:           "validate",
+		Short:         "check item files against their schema",
+		SilenceErrors: true,
+		SilenceUsage:  true,
+	}
+	cmd.SetFlagErrorFunc(flagErrorFunc("validate", ""))
+	fl := bindValidateFlags(cmd.Flags())
+	cmd.RunE = verbRunErr("validate", func(c *cobra.Command, positional []string) error {
+		return runValidateBody(fl, env{Stdout: c.OutOrStdout(), Stderr: c.ErrOrStderr()}, positional)
+	})
+	return cmd
+}
+
+func runValidate(e env, args []string) error {
+	code := executeCommand(newValidateCmd(), args, e.Stdout, e.Stderr)
+	if code == exitOK {
+		return nil
+	}
+	return &exitStatus{code: code}
+}
+
+// runValidateBody is the I/O half of the validate verb: it finds the files, reads
 // them and prints the pure result. With no paths it validates every item file
 // in the workspace; with paths it validates exactly those.
-func runValidate(e env, args []string) error {
-	fs, showJSON, format := newValidateFlagSet()
-	for _, a := range args {
-		if a == "--help" || a == "-h" || a == "-help" {
-			fs.SetOutput(e.Stdout)
-			_ = fs.Parse([]string{"--help"})
-			return nil
-		}
-	}
-
-	paths, err := parseInterspersed(fs, args)
-	if err != nil {
-		return usageErrorf("%v", err)
-	}
+func runValidateBody(fl *validateFlags, e env, positional []string) error {
+	showJSON, format := fl.showJSON, fl.format
 	switch *format {
 	case "text":
 	case "github":
@@ -53,7 +69,7 @@ func runValidate(e env, args []string) error {
 	if err != nil {
 		return &cliError{Code: exitUsage, Msg: err.Error(), Fix: "run david validate inside a git repository"}
 	}
-	files, err := validateFiles(src, paths)
+	files, err := validateFiles(src, positional)
 	if err != nil {
 		return err
 	}

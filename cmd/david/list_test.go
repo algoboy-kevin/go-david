@@ -45,17 +45,11 @@ func runVerb(t *testing.T, root string, args ...string) (int, string, string) {
 	return code, stdout.String(), stderr.String()
 }
 
-// TestListIsRegistered closes the "unknown command" gap: the verb must come from
-// verbs(), not from a direct call, or the shipped binary cannot reach it.
+// TestListIsRegistered closes the "unknown command" gap: the verb must be on
+// the cobra root, not just callable directly, or the shipped binary cannot reach it.
 func TestListIsRegistered(t *testing.T) {
-	found := false
-	for _, v := range verbs() {
-		if v.Name == "list" {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatal("verbs() does not register list")
+	if !registeredVerb("list") {
+		t.Fatal("cobra root does not register list")
 	}
 }
 

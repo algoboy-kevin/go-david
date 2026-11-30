@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -15,17 +14,42 @@ import (
 	"github.com/algoboy-kevin/go-david/internal/source"
 	"github.com/algoboy-kevin/go-david/internal/template"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
-// newNewFlagSet builds the flag set for `david new <KIND> <title...> [--slug S]
-// [--dry-run]`. The title is the rest of the positionals joined by one space,
-// so an unquoted title works.
-func newNewFlagSet() (*flag.FlagSet, *string, *bool) {
-	fs := flag.NewFlagSet("new", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
-	slug := fs.String("slug", "", "override the file-name slug")
-	dryRun := fs.Bool("dry-run", false, "print the path and bytes without writing")
-	return fs, slug, dryRun
+// newFlags is the single set of options new parses from pflag.
+type newFlags struct {
+	slug   *string
+	dryRun *bool
+}
+
+// bindNewFlags binds `david new <KIND> <title...> [--slug S] [--dry-run]` to
+// pflag. The title is the rest of the positionals joined by one space.
+func bindNewFlags(fs *pflag.FlagSet) *newFlags {
+	return &newFlags{
+		slug:   bindString(fs, "slug", "", "override the file-name slug"),
+		dryRun: bindBool(fs, "dry-run", false, "print the path and bytes without writing"),
+	}
+}
+
+func newNewCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:           "new",
+		Short:         "scaffold one item with the next free ID",
+		SilenceErrors: true,
+		SilenceUsage:  true,
+	}
+	cmd.SetFlagErrorFunc(flagErrorFunc("new", "use david new <R|F|S|REV|DOC> <title> [--slug S]"))
+	fl := bindNewFlags(cmd.Flags())
+	cmd.RunE = verbRun("new", func(_ *cobra.Command, positional []string) int {
+		return runNewBody(fl, positional, cmd.OutOrStdout(), cmd.ErrOrStderr())
+	})
+	return cmd
+}
+
+func runNew(args []string, stdout, stderr io.Writer) int {
+	return executeCommand(newNewCmd(), args, stdout, stderr)
 }
 
 // newRefuse prints a refusal with a fix line and returns the findings exit code.
@@ -46,22 +70,10 @@ func newUsage(stderr io.Writer, message, fix string) int {
 // adapter in cli.go's verbs(); this file does not edit that list.
 func runNewExit(e env, args []string) int { return runNew(args, e.Stdout, e.Stderr) }
 
-// runNew is the I/O half of the verb: it finds the workspace, scans git refs,
+// runNewBody is the I/O half of the verb: it finds the workspace, scans git refs,
 // allocates the ID, renders the template and creates exactly one file.
-func runNew(args []string, stdout, stderr io.Writer) int {
-	fs, slugFlag, dryRun := newNewFlagSet()
-	for _, a := range args {
-		if a == "--help" || a == "-h" || a == "-help" {
-			fs.SetOutput(stdout)
-			_ = fs.Parse([]string{"--help"})
-			return exitOK
-		}
-	}
-
-	positional, err := parseInterspersed(fs, args)
-	if err != nil {
-		return newUsage(stderr, err.Error(), "use david new <R|F|S|REV|DOC> <title> [--slug S]")
-	}
+func runNewBody(fl *newFlags, positional []string, stdout, stderr io.Writer) int {
+	slugFlag, dryRun := fl.slug, fl.dryRun
 	if len(positional) < 1 {
 		return newRefuse(stderr, "kind", "missing kind", "use david new <R|F|S|REV|DOC> <title>")
 	}
