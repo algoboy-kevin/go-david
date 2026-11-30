@@ -310,7 +310,7 @@ Slices A and B are the strict core; C is what makes the workflow safe for agents
 
 ## 19. Open decisions {#open}
 
-Ruled by the owner (2026-11-30): the CLI is the core and everything calls it; the binary is `david` and installs on the path; every capability of the earlier plugin that helps a product manager stays; creation is scaffold-only (`david new`) and every other edit is a file edit; criteria are nested in the requirement's file; states are stored per item in strict YAML and only `summary` and the body are free; `init` provides the `AGENTS.md` block; the plugin is UI only; anything that helps the workflow is in scope for the design (revision 2).
+Ruled by the owner (2026-11-30): the CLI is the core and everything calls it; the binary is `david` and installs on the path; every capability of the earlier plugin that helps a product manager stays; creation is scaffold-only (`david new`) and every other edit is a file edit; criteria are nested in the requirement's file; states are stored per item in strict YAML and only `summary` and the body are free; `init` provides the `AGENTS.md` block; the plugin is UI only; anything that helps the workflow is in scope for the design (revision 2). The owner then delegated the remaining open calls to the product manager on the condition that they follow the correct design, not the cheapest implementation (D8, D10 and the check codes below); the 1 MiB file and 64 KiB front-matter caps and the 4,000-character block budget stand as designed.
 
 | # | Decision | PM default |
 |---|---|---|
@@ -321,9 +321,9 @@ Ruled by the owner (2026-11-30): the CLI is the core and everything calls it; th
 | D5 | `lint`, `verify`, `scan-prd`, `doc read` as aliases | Kept as thin aliases through 1.x, decided in the design |
 | D6 | Distribution beyond `go install` and release binaries | A package-manager tap after the first release |
 | D7 | License | MIT |
-| D8 | How the UI approves a review item or changes a state, since the plugin calls only the CLI | Recommended: one narrow verb, `david set <REF> state=<value> [reason=...]`, that edits only the strict state fields of one item, runs the gate and writes atomically. This relaxes the scaffold-only ruling, so it needs the owner's ruling; until then a state change is a file edit plus `validate` |
+| D8 | How the UI approves a review item or changes a state, since the plugin calls only the CLI | **Ruled (owner delegated the call, 2026-11-30): yes.** One narrow verb, `david set <REF> state=<value> [reason=...]`, edits only the strict state fields of one item, runs the gate and writes atomically. It relaxes the scaffold-only ruling for state fields only; no other field is ever written by it. Built last in 1.0 (task GD-29) |
 | D9 | Review item ID prefix and where decisions are recorded | `REV`; an approved review item of type `decision` is the decision record, so there is no separate decision kind |
-| D10 | 1.0 cut line | Requirements marked M are 1.0; S and C are 1.0 if they fit, otherwise 1.1 |
+| D10 | 1.0 cut line | **Ruled (owner delegated the call, 2026-11-30):** requirements marked M and S are 1.0; requirements marked C (25, 27, 28) are 1.1 unless a task delivers them at no extra cost. Optional tasks in the build plan are 1.0 where they deliver an M or S requirement |
 
 ## 20. Provenance {#provenance}
 
