@@ -51,6 +51,15 @@
     },
     "agents_md": {
       "type": "string"
+    },
+    "required_sections": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
     }
   }
 }
