@@ -41,6 +41,7 @@ type verb struct {
 // verbs returns the registered verbs, in the order they appear in usage.
 func verbs() []verb {
 	return []verb{
+		{Name: "validate", Summary: "check item files against their schema", Run: runValidate},
 		{Name: "version", Summary: "print the version", Run: runVersion},
 	}
 }

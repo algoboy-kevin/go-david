@@ -1,0 +1,4 @@
+docs/requirements/R15-bad.yaml: phase: required field is missing | fix: add a phase: line | schema: requirement.schema.json
+docs/requirements/R15-bad.yaml: state: value "finished" not allowed | fix: use one of draft, approved, in_progress, done, dropped | schema: requirement.schema.json
+docs/requirements/R15-bad.yaml: statment: line 10: field statment not found in type model.Requirement | fix: remove or rename "statment"
+1 files, 3 problems
