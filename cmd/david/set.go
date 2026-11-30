@@ -170,16 +170,14 @@ func runSetBody(fl *setFlags, positional []string, stdout, stderr io.Writer) int
 		return printSetOK(stdout, *fl.showJSON, ref, path, changes, true)
 	}
 
-	// Validate the would-be file alone: it must be a valid item on its own.
-	// Known defect (not fixed here, reported): the schema lists body as
-	// required, but a Markdown item keeps its body outside the front matter, so
-	// validate reports a body artifact on every valid Markdown item. set ignores
-	// only that exact artifact for Markdown kinds; every other problem refuses.
+	// Validate the would-be file alone: it must be a valid item on its own, by
+	// exactly the rules `validate` and `check` apply. No finding is exempted —
+	// `set` writing a file the other verbs then refuse is the inconsistency this
+	// card exists to avoid (every scaffolded item carries `body:` in its front
+	// matter, so a Markdown body outside the front matter is a file error, not a
+	// validator artifact).
 	res := validate.Validate(validate.File{Path: path, Data: newData})
 	for _, p := range res.Problems {
-		if markdownBodyArtifact(id.Kind, p) {
-			continue
-		}
 		return reportSetRefusal(stdout, stderr, *fl.showJSON, ref, &setRefusal{
 			code: "validation_failed", file: p.Path, field: p.Field, message: p.Message, fix: p.Fix})
 	}
@@ -406,13 +404,6 @@ func writeFileAtomic(path string, data []byte, mode os.FileMode) error {
 		return err
 	}
 	return os.Rename(tmpName, path)
-}
-
-// markdownBodyArtifact reports the one validator finding that a valid Markdown
-// item always gets: its body is not in the front matter, so the required-body
-// check fires. Requirements keep their body in YAML and are not exempt.
-func markdownBodyArtifact(kind model.Kind, p model.Problem) bool {
-	return kind != model.KindRequirement && p.Field == "body" && p.Message == "required field is missing"
 }
 
 func reportSetRefusal(stdout, stderr io.Writer, asJSON bool, ref string, r *setRefusal) int {
