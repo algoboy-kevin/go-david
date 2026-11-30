@@ -17,8 +17,11 @@ import (
 // say how to invoke a verb and which recorded file pins it; they are not the
 // source of the verb list. A verb added to newRootCmd() without a --json flag,
 // a contract file or a scenario fails TestReadVerbsAreEnumeratedFromRoot.
+// nonReadVerbs are the commands that legitimately have no --json: the ones that
+// WRITE (init, new, hook), plus cobra's own help and completion. A new command
+// must be classified here or the enumeration test fails — that is the point.
 var nonReadVerbs = map[string]bool{
-	"init": true, "new": true, "help": true, "completion": true,
+	"init": true, "new": true, "hook": true, "help": true, "completion": true,
 }
 
 // contractRoot is captured before any t.Chdir: runContract changes the process
@@ -34,7 +37,7 @@ type contractCase struct {
 
 var contractCases = map[string]contractCase{
 	"check":    {"empty", []string{"check"}, "check/clean.txt", exitOK},
-	"doctor":   {"empty", []string{"doctor"}, "doctor/healthy.txt", exitOK},
+	"doctor":   {"empty", []string{"doctor"}, "contract/doctor.txt", exitOK},
 	"graph":    {"graph", []string{"graph"}, "graph/small.txt", exitOK},
 	"list":     {"list", []string{"list", "R"}, "list/list-R.txt", exitOK},
 	"next":     {"empty", []string{"next"}, "next/done.txt", exitOK},
@@ -129,6 +132,10 @@ const evidenceLine = `    evidence: '"x" -- internal/net/reconnect.go:41'`
 func contractWorkspace(t *testing.T, kind string) string {
 	t.Helper()
 	root := newTestWorkspace(t)
+	// A realistic workspace has a current AGENTS.md managed block: without one,
+	// check reports agents_block_missing (A11) and every contract golden below
+	// would pin that warning instead of the verb's own output.
+	writeTestFile(t, filepath.Join(root, "AGENTS.md"), currentAgentsFile())
 	switch kind {
 	case "graph":
 		titles := map[int]string{
