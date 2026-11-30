@@ -113,15 +113,26 @@ func runStatusBody(fl *statusFlags, positional []string, stdout, stderr io.Write
 	}
 
 	// The check count is the same finding stream check renders: index, refs,
-	// cycles, state gates, approval gates, required sections and evidence
-	// resolution. --rev and --diff are not status flags, so those two optional
-	// passes are the only parts of check that are absent here.
+	// cycles, state gates, approval gates, required sections, the AGENTS.md
+	// block and evidence resolution. --rev and --diff are not status flags, so
+	// those two optional passes are the only parts of check absent here.
 	idx, findings := workspace.BuildIndex(buildRefItems(items, itemFiles(paths)))
 	findings = append(findings, workspace.CheckRefs(idx)...)
 	findings = append(findings, workspace.CheckCycles(idx)...)
 	findings = append(findings, gates.Check(items, ws.Config)...)
 	findings = append(findings, gates.CheckApproval(items, ws.Config)...)
 	findings = append(findings, checkMissingSections(items, ws.Config)...)
+	// The managed block is part of check's stream (A11). It is easy to forget
+	// here because it is the only finding that reads a file outside the items,
+	// and forgetting it made `status` print 0 warnings where `check` printed 1 -
+	// the two verbs disagreeing about the same workspace.
+	findings = append(findings, checkAgentsBlock(func(path string) ([]byte, bool) {
+		body, readErr := src.Read(path)
+		if readErr != nil {
+			return nil, false
+		}
+		return body, true
+	}, ws.Config)...)
 	findings = append(findings, gates.CheckEvidence(items, func(path string) ([]byte, bool) {
 		body, readErr := src.Read(path)
 		if readErr != nil {

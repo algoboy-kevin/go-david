@@ -18,4 +18,4 @@ reviews:
   REV3  high  blocks R15
 next: user_review  REV3 Scope change   (pending, high, blocks R15)  REV3 is pending (high), requires user approval and blocks R15.
 validate: 1 problems
-check: 2 errors, 0 warnings
+check: 2 errors, 1 warnings

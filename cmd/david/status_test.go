@@ -214,7 +214,7 @@ func TestStatusProblemCountsAndNext(t *testing.T) {
 	text := out.String()
 	for _, want := range []string{
 		"validate: 1 problems\n",
-		"check: 2 errors, 0 warnings\n",
+		"check: 2 errors, 1 warnings\n",
 		"next: user_review  ",
 		"high=1  medium=0  low=0\n",
 		"  REV3  high  blocks R15\n",
@@ -258,8 +258,8 @@ func TestStatusProblemCountsAndNext(t *testing.T) {
 	if env.Next.Action != "user_review" || env.Next.Steps == "" {
 		t.Errorf("next = %+v, want user_review with fixed steps from internal/next", env.Next)
 	}
-	if env.Problems.Validate != 1 || env.Problems.CheckErrors != 2 || env.Problems.CheckWarnings != 0 || len(env.Problems.Unknown) != 0 {
-		t.Errorf("problems = %+v, want 1 validate, 2 errors, 0 warnings, no unknown", env.Problems)
+	if env.Problems.Validate != 1 || env.Problems.CheckErrors != 2 || env.Problems.CheckWarnings != 1 || len(env.Problems.Unknown) != 0 {
+		t.Errorf("problems = %+v, want 1 validate, 2 errors, 1 warning (the fixture has no managed block), no unknown", env.Problems)
 	}
 }
 
@@ -275,7 +275,7 @@ func TestStatusEmptyWorkspace(t *testing.T) {
 		"progress:\n  phase v0.1  R:0/0\n",
 		"next: done  ",
 		"validate: 0 problems\n",
-		"check: 0 errors, 0 warnings\n",
+		"check: 0 errors, 1 warnings\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("empty stdout missing %q:\n%s", want, text)

@@ -43,7 +43,7 @@ var contractCases = map[string]contractCase{
 	"next":     {"empty", []string{"next"}, "next/done.txt", exitOK},
 	"review":   {"empty", []string{"review"}, "review/empty.txt", exitOK},
 	"show":     {"empty", []string{"show", "R99"}, "show/missing-ref.txt", exitFindings},
-	"status":   {"empty", []string{"status"}, "status/empty.txt", exitOK},
+	"status":   {"empty", []string{"status"}, "contract/status.txt", exitOK},
 	"sync":     {"empty", []string{"sync", "--cards", "-"}, "sync/empty.txt", exitOK},
 	"trace":    {"trace", []string{"trace", "R14"}, "trace/nested.txt", exitOK},
 	"validate": {"validate", []string{"validate", "docs/requirements/R14-ok.yaml"}, "validate/valid.txt", exitOK},

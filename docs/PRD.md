@@ -1,3 +1,13 @@
+---
+id: DOC1
+title: "david - product requirements"
+kind: prd
+state: current
+summary: "Why david exists, the item model, states, the CLI surface, the workflow loop and the success measures"
+links: []
+body: ""
+---
+
 # PRD: david v1.0.0
 
 Draft for owner review, 2026-11-30 (revision 2: adds the review queue, `next` actions, `doctor`, `status` and approval gates). Target release: v1.0.0, the first release. Repository: `go-david`; binary: `david`.
