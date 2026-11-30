@@ -203,6 +203,8 @@ Evidence resolver rule: parse `^"(.+)" -- ([^:]+):([1-9][0-9]*)$`; resolve `<pat
 
 **Choice.** Exact surface below. Compact text is one line per item, two spaces between columns, stable order (kind, ID). `--json` on every read verb returns `{"schema":1,"command":"<verb>","ok":true,...}`; a finding result returns `{"schema":1,"command":"<verb>","ok":false,"error":{"code":"...","message":"...","fix":"..."}}`. JSON findings go to stdout so a consumer can parse them; "cannot run" diagnostics go to stderr. `--help` exits 0 on stdout; bad flags exit 2 on stderr.
 
+**Envelope enforcement.** The envelope is defined once in `internal/output` (`BuildEnvelope` for new verbs, `CheckEnvelope`/`DecodeEnvelope`/`ValidateFinding` for tests) and the contract harness applies it to every verb's real `--json` output, enumerating the verbs from the root command so a verb added later cannot be born outside the contract. The verbs that shipped before the builder keep their hand-built envelopes: they marshal a `map`, whose keys encoding/json sorts alphabetically (`command` before `schema`), while the builder writes `schema` first. Key order carries no meaning in JSON, but the recorded bytes are what the golden files pin, so reordering a public `--json` surface for a cosmetic gain is not a 1.0 refactor — new verbs go through the builder, the older ones are held to the same shape by the harness.
+
 | Command | Flags |
 |---|---|
 | `init` | `--dry-run`, `--no-agents-md`, `--gates strict`, `--docs-root PATH`, `--yes`, `--force-agents-md` |
