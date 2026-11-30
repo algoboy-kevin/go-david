@@ -1,0 +1,38 @@
+id: R11
+title: "init is idempotent and never overwrites existing files"
+statement: "`init` shall be idempotent, shall work in a repository that already has files without moving or overwriting any, and shall write or refresh the `AGENTS.md` block between its markers without altering any text outside them."
+rationale: "PRD §10: init never moves or overwrites existing files; §12: text outside the AGENTS.md markers is never changed."
+priority: must
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R11.1
+    text: "be idempotent"
+    state: passed
+    evidence: "\"func TestRunInitIdempotent(t *testing.T) {\" -- cmd/david/init_test.go:141"
+    evidence_level: unit
+  - id: R11.2
+    text: "work in a repository that already has files without overwriting any"
+    state: passed
+    evidence: "\"func TestRunInitPreservesExistingConfig(t *testing.T) {\" -- cmd/david/init_test.go:173"
+    evidence_level: unit
+  - id: R11.3
+    text: "write or refresh the AGENTS.md block only between its markers"
+    state: passed
+    evidence: "\"func TestApplyBlockRefreshChangesOnlyBlock(t *testing.T) {\" -- cmd/david/init_block_test.go:93"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

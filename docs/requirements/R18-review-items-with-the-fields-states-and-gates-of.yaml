@@ -1,0 +1,38 @@
+id: R18
+title: "Review items with the fields, states and gates of section 8"
+statement: "`david` shall support review items with the fields, states and gates of section 8."
+rationale: "PRD §8 defines review items as the human gate that survives sessions (§4 goal 6)."
+priority: must
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R18.1
+    text: "support the review item fields of section 8"
+    state: passed
+    evidence: "\"func TestJSONFieldNames(t *testing.T) {\" -- internal/model/kinds_test.go:187"
+    evidence_level: unit
+  - id: R18.2
+    text: "support the review item states of section 8"
+    state: passed
+    evidence: "\"func TestStateValidity(t *testing.T) {\" -- internal/model/kinds_test.go:29"
+    evidence_level: unit
+  - id: R18.3
+    text: "enforce the review item move gates of section 8"
+    state: passed
+    evidence: "\"func TestReviewExitCondition(t *testing.T) {\" -- internal/model/review_test.go:9"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

@@ -1,0 +1,33 @@
+id: R28
+title: "A pre-commit hook ships and is installed only when requested"
+statement: "A pre-commit hook file shall ship and shall be installed only when requested."
+rationale: "PRD §11: the hook file ships in .david/hooks and is installed only on request."
+priority: could
+phase: "v1.1.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R28.1
+    text: "ship a pre-commit hook file"
+    state: passed
+    evidence: "\"func TestHookInstallWritesEmbeddedExecutableOnce(t *testing.T) {\" -- cmd/david/hook_test.go:94"
+    evidence_level: unit
+  - id: R28.2
+    text: "install only when requested"
+    state: passed
+    evidence: "\"func TestInitDoesNotInstallHook(t *testing.T) {\" -- cmd/david/hook_test.go:77"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

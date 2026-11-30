@@ -1,0 +1,33 @@
+id: R13
+title: "A JSON Schema per file type"
+statement: "`david` shall ship one JSON Schema per file type, usable by a YAML-aware editor without `david`."
+rationale: "PRD §4 goal 9 and §5: the schemas ship so an editor validates the files without david."
+priority: must
+phase: "v1.0.0"
+state: draft
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R13.1
+    text: "ship one JSON Schema per file type"
+    state: passed
+    evidence: "\"func TestEveryKindHasASchema(t *testing.T) {\" -- internal/schema/schema_test.go:90"
+    evidence_level: unit
+  - id: R13.2
+    text: "usable by a YAML-aware editor without david"
+    state: not_run
+    evidence: ""
+    evidence_level: none
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

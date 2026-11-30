@@ -1,0 +1,33 @@
+id: R5
+title: "Strict enumerated state in each item's own YAML"
+statement: "`david` shall store each item's state in that item's own YAML as a strict enumeration and shall never rewrite a state silently."
+rationale: "PRD §4 goal 4: each item's state is a strict enumerated field in its own YAML; §7: check reports a bad state and never rewrites it."
+priority: must
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R5.1
+    text: "store the state as a strict enumeration"
+    state: passed
+    evidence: "\"func TestStateValidity(t *testing.T) {\" -- internal/model/kinds_test.go:29"
+    evidence_level: unit
+  - id: R5.2
+    text: "check and validate never rewrite a state"
+    state: passed
+    evidence: "\"func TestNoMovingParts(t *testing.T) {\" -- internal/testutil/noio_test.go:218"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

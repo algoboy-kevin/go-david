@@ -1,0 +1,33 @@
+id: R17
+title: "Hand-edited files validated with exact fixes"
+statement: "When item files are edited by hand, `validate` shall accept any valid edit and reject an invalid one with an error that names the fix."
+rationale: "PRD §2 and §4 goal 4: agents hand-edit the files, so validate must accept valid edits and reject invalid ones with the fix."
+priority: must
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R17.1
+    text: "accept any valid edit"
+    state: passed
+    evidence: "\"func TestValidateClean(t *testing.T) {\" -- internal/validate/validate_test.go:118"
+    evidence_level: unit
+  - id: R17.2
+    text: "reject an invalid edit with an error that names the fix"
+    state: passed
+    evidence: "\"func TestValidateCollects(t *testing.T) {\" -- internal/validate/validate_test.go:130"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

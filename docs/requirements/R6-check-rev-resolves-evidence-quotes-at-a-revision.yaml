@@ -1,0 +1,28 @@
+id: R6
+title: "check --rev resolves evidence quotes at a revision"
+statement: "When `check --rev R` runs, `david` shall resolve each passed criterion's evidence quote in the file at revision R."
+rationale: "PRD §7: a passed criterion is only as good as its quote at the revision being checked (--rev R)."
+priority: must
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R6.1
+    text: "resolve each passed criterion's evidence quote in the file at revision R"
+    state: passed
+    evidence: "\"func TestCheckRevEvidenceAtRevision(t *testing.T) {\" -- cmd/david/check_rev_test.go:66"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

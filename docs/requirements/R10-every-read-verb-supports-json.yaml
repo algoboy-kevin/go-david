@@ -1,0 +1,38 @@
+id: R10
+title: "Every read verb supports --json"
+statement: "Every read verb shall support `--json` with a documented, versioned shape."
+rationale: "PRD §4 goal 7 and §10: every read verb has --json; §14 makes the --json shapes part of the public surface."
+priority: must
+phase: "v1.0.0"
+state: draft
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R10.1
+    text: "every read verb shall support --json"
+    state: passed
+    evidence: "\"func TestReadVerbsAreEnumeratedFromRoot(t *testing.T) {\" -- cmd/david/contract_test.go:209"
+    evidence_level: unit
+  - id: R10.2
+    text: "with a versioned shape matching the contract"
+    state: passed
+    evidence: "\"func TestJSONMatchesContract(t *testing.T) {\" -- cmd/david/contract_test.go:270"
+    evidence_level: unit
+  - id: R10.3
+    text: "with a documented shape"
+    state: not_run
+    evidence: ""
+    evidence_level: none
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

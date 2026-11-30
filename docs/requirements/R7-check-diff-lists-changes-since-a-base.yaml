@@ -1,0 +1,38 @@
+id: R7
+title: "check --diff lists changes since a base"
+statement: "When `check --diff BASE` runs, `david` shall list item files and review states changed since BASE and the cards that name them, and flag any item file that no card names."
+rationale: "PRD §8: the owner must see every review state that changed since BASE in one place."
+priority: should
+phase: "v1.0.0"
+state: draft
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R7.1
+    text: "list item files and review states changed since BASE"
+    state: passed
+    evidence: "\"func TestCheckDiffCommittedEvidenceEdit(t *testing.T) {\" -- cmd/david/check_diff_test.go:92"
+    evidence_level: unit
+  - id: R7.2
+    text: "list the cards that name the changed items"
+    state: not_run
+    evidence: ""
+    evidence_level: none
+  - id: R7.3
+    text: "flag any item file that no card names"
+    state: not_run
+    evidence: ""
+    evidence_level: none
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

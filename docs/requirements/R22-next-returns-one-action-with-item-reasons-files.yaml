@@ -1,0 +1,38 @@
+id: R22
+title: "next returns one action with item, reasons, files and fixed steps"
+statement: "When `next` runs, `david` shall return one action chosen by rule, with the item, the reasons, the files to read and the fixed step text, and `--json` shall carry the same fields."
+rationale: "PRD §9: next is what an agent runs to learn what to do now, with the reasons and files; §10 keeps the --json fields the same."
+priority: must
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R22.1
+    text: "return one action chosen by rule"
+    state: passed
+    evidence: "\"func TestRuleOrder(t *testing.T) {\" -- internal/next/next_test.go:74"
+    evidence_level: unit
+  - id: R22.2
+    text: "return the item, the reasons, the files to read and the fixed step text"
+    state: passed
+    evidence: "\"func TestRunNextFlatWorkspace(t *testing.T) {\" -- cmd/david/next_test.go:33"
+    evidence_level: unit
+  - id: R22.3
+    text: "carry the same fields in --json"
+    state: passed
+    evidence: "\"func TestJSONEnvelope(t *testing.T) {\" -- internal/next/next_test.go:361"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

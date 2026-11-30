@@ -1,0 +1,43 @@
+id: R4
+title: "check reports references, duplicates, cycles and state gates"
+statement: "When `check` runs, `david` shall report unresolved references, duplicate IDs, dependency cycles and state-gate violations."
+rationale: "PRD §4 goal 5: check verifies states against the evidence and the links between items."
+priority: must
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R4.1
+    text: "report unresolved references"
+    state: passed
+    evidence: "\"func TestCheckRefsUnresolvedInEveryField(t *testing.T) {\" -- internal/workspace/refs_test.go:67"
+    evidence_level: unit
+  - id: R4.2
+    text: "report duplicate IDs"
+    state: passed
+    evidence: "\"func TestBuildIndexDuplicateAcrossFiles(t *testing.T) {\" -- internal/workspace/refs_test.go:22"
+    evidence_level: unit
+  - id: R4.3
+    text: "report dependency cycles"
+    state: passed
+    evidence: "\"func TestCheckCycles(t *testing.T) {\" -- internal/workspace/refs_test.go:144"
+    evidence_level: unit
+  - id: R4.4
+    text: "report state-gate violations"
+    state: passed
+    evidence: "\"func TestCheckTable(t *testing.T) {\" -- internal/gates/gates_test.go:95"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.
