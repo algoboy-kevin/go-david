@@ -1,0 +1,1 @@
+{"schema":1,"command":"show","ok":true,"ref":"R14","item":{"kind":"R","id":"R14","title":"Reconnect on feed drop","state":"draft"}}

@@ -1,0 +1,10 @@
+R14  draft  must  v0.2  Reconnect on feed drop
+statement: The client reconnects when the socket drops.
+rationale: A dropped feed silently stops updates.
+features: F8
+needs: -
+blocked: false
+criteria:
+  R14.1  not_run  Reconnects within five seconds.
+  R14.2  passed  Emits one event.
+  R14.3  waived  Logs the reason.

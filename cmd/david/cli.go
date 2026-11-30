@@ -45,6 +45,7 @@ type verb struct {
 func verbs() []verb {
 	return []verb{
 		{Name: "list", Summary: "print one line per item", RunExit: runListExit},
+		{Name: "show", Summary: "print one item's detail or body", RunExit: runShowExit},
 		{Name: "validate", Summary: "check item files against their schema", Run: runValidate},
 		{Name: "version", Summary: "print the version", Run: runVersion},
 	}
@@ -52,6 +53,9 @@ func verbs() []verb {
 
 // runListExit adapts an int-returning verb to the dispatcher's env.
 func runListExit(e env, args []string) int { return runList(args, e.Stdout, e.Stderr) }
+
+// runShowExit adapts show to the dispatcher's env.
+func runShowExit(e env, args []string) int { return runShow(args, e.Stdout, e.Stderr) }
 
 func writeUsage(w io.Writer) {
 	fmt.Fprintln(w, "david - manage a project's product documents as files")

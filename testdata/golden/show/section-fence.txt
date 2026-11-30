@@ -1,0 +1,15 @@
+## Design
+
+Use a backoff timer:
+
+```sh
+# Not a heading
+echo hi
+```
+
+~~~
+# Also not a heading
+~~~
+
+Keep it bounded.
+
