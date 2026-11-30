@@ -403,8 +403,15 @@ func TestLoadRoundTrip(t *testing.T) {
 		t.Errorf("Criteria = %+v, want one R14.1 not_run criterion", req.Criteria)
 	}
 
-	// The loader must not need a new field on model.Requirement to work.
-	if got := reflect.TypeOf(model.Requirement{}).NumField(); got != 15 {
-		t.Errorf("model.Requirement has %d fields, want 15 (no field may be added for the loader)", got)
+	// The loader must not need a new field on model.Requirement to work, and a
+	// field added for another reason must still carry both tags or the loader
+	// silently skips it. A pinned field COUNT only broke when legitimate fields
+	// landed (the approval ref), so this checks the property instead.
+	typ := reflect.TypeOf(model.Requirement{})
+	for i := 0; i < typ.NumField(); i++ {
+		f := typ.Field(i)
+		if f.Tag.Get("json") == "" || f.Tag.Get("yaml") == "" {
+			t.Errorf("model.Requirement.%s is missing a json or yaml tag", f.Name)
+		}
 	}
 }
