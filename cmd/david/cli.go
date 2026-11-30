@@ -36,15 +36,22 @@ type verb struct {
 	Name    string
 	Summary string // one line for the usage list
 	Run     func(e env, args []string) error
+	// RunExit is the A8 exit-code form (0 success, 1 refusal or findings,
+	// 2 cannot run / bad usage). A verb sets exactly one of Run and RunExit.
+	RunExit func(e env, args []string) int
 }
 
 // verbs returns the registered verbs, in the order they appear in usage.
 func verbs() []verb {
 	return []verb{
+		{Name: "list", Summary: "print one line per item", RunExit: runListExit},
 		{Name: "validate", Summary: "check item files against their schema", Run: runValidate},
 		{Name: "version", Summary: "print the version", Run: runVersion},
 	}
 }
+
+// runListExit adapts an int-returning verb to the dispatcher's env.
+func runListExit(e env, args []string) int { return runList(args, e.Stdout, e.Stderr) }
 
 func writeUsage(w io.Writer) {
 	fmt.Fprintln(w, "david - manage a project's product documents as files")
@@ -72,6 +79,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	for _, v := range verbs() {
 		if v.Name != name {
 			continue
+		}
+		if v.RunExit != nil {
+			return v.RunExit(env{Stdout: stdout, Stderr: stderr}, args[1:])
 		}
 		err := v.Run(env{Stdout: stdout, Stderr: stderr}, args[1:])
 		if err == nil {

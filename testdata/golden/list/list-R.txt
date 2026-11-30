@@ -1,0 +1,2 @@
+R14  draft  must  v0.2  Reconnect on feed drop  F:8  S:4  A:0/1
+R20  approved  should  -  Second requirement  F:-  S:-  A:2/2
