@@ -1,0 +1,4 @@
+## Design
+
+Use a backoff timer
+… truncated: 30 of 116 chars

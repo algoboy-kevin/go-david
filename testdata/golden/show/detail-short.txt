@@ -1,0 +1,7 @@
+F8  planned  core  Feed reconnect
+needs: -
+optional_needs: -
+requirements: -
+specs: -
+paths: -
+blocked: false
