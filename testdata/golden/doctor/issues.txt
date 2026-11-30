@@ -1,0 +1,7 @@
+workspace: found  .
+schema_version: 1
+docs_root: docs
+agents_block: absent
+git_remote: no
+unmanaged: docs/specs/reconnect-contract.md  front matter: id: S1  kind: S
+duplicate_id: R14  docs/requirements/R14-a.yaml, docs/requirements/R14-b.yaml

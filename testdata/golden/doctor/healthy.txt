@@ -1,0 +1,5 @@
+workspace: found  .
+schema_version: 1
+docs_root: docs
+agents_block: absent
+git_remote: no

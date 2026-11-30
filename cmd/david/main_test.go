@@ -28,6 +28,7 @@ const wantUsage = "david - manage a project's product documents as files\n" +
 	"Available Commands:\n" +
 	"  check       check references, duplicate IDs and dependency cycles\n" +
 	"  completion  Generate the autocompletion script for the specified shell\n" +
+	"  doctor      report workspace health and unmanaged Markdown (read-only)\n" +
 	"  graph       print the feature dependency graph\n" +
 	"  help        Help about any command\n" +
 	"  init        create the workspace skeleton and config\n" +
