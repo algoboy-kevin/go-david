@@ -12,6 +12,7 @@ import (
 
 	"github.com/algoboy-kevin/go-david/internal/model"
 	"github.com/algoboy-kevin/go-david/internal/source"
+	"github.com/algoboy-kevin/go-david/internal/yamlio"
 )
 
 // ConfigPath is the one config file david reads, repo-relative to the directory
@@ -89,9 +90,67 @@ func parentDir(dir string) string {
 // LoadConfig parses config bytes and enforces the invariants: schema_version >= 1,
 // docs_root is relative with no "..", and every key of active_card_statuses is a
 // non-empty string. It returns Problems, never a single error.
+// parseRequiredSections removes the top-level required_sections block from text
+// and returns the rest plus the decoded map. A block list under a map key is
+// what a human writes, and the flat config parser rejects it, so this key is
+// decoded with the strict loader instead of being special-cased inside that
+// parser.
+func parseRequiredSections(text string) (string, map[string][]string, model.Problems) {
+	var probs model.Problems
+	lines := strings.Split(strings.ReplaceAll(strings.TrimPrefix(text, "\ufeff"), "\r\n", "\n"), "\n")
+	start := -1
+	for i, line := range lines {
+		if strings.HasPrefix(line, "required_sections:") {
+			start = i
+			break
+		}
+	}
+	if start < 0 {
+		return text, nil, nil
+	}
+	end := len(lines)
+	for i := start + 1; i < len(lines); i++ {
+		line := lines[i]
+		if strings.TrimSpace(line) == "" || strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t") {
+			continue
+		}
+		end = i
+		break
+	}
+	block := strings.Join(lines[start:end], "\n")
+	rest := strings.Join(append(append([]string{}, lines[:start]...), lines[end:]...), "\n")
+
+	var decoded struct {
+		RequiredSections map[string][]string `yaml:"required_sections"`
+	}
+	if _, found := yamlio.Load([]byte(block), &decoded); len(found) > 0 {
+		for _, p := range found {
+			p.Path = ConfigPath
+			probs = append(probs, p)
+		}
+		return rest, nil, probs
+	}
+	for kind, list := range decoded.RequiredSections {
+		if strings.TrimSpace(kind) == "" {
+			probs.Add(ConfigPath, "required_sections", "an empty kind key is not allowed",
+				"name a kind: R, F, S, REV or DOC")
+			continue
+		}
+		_ = list
+	}
+	return rest, decoded.RequiredSections, probs
+}
+
 func LoadConfig(data []byte) (model.Config, model.Problems) {
 	var cfg model.Config
-	doc, probs := parseConfig(string(data))
+	// required_sections is the one nested key in the config schema (kind -> list
+	// of section names). The flat parser cannot hold a nested list, so the block
+	// is cut out here, decoded strictly, and the rest of the text goes through
+	// parseConfig unchanged.
+	text, sections, secProbs := parseRequiredSections(string(data))
+	cfg.RequiredSections = sections
+	doc, probs := parseConfig(text)
+	probs = append(probs, secProbs...)
 
 	// schema_version: an integer at least 1.
 	cfg.SchemaVersion = 0

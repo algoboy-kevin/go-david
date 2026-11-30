@@ -1,0 +1,14 @@
+create  .david/config.yaml
+create  .david/schema/config.schema.json
+create  .david/schema/document.schema.json
+create  .david/schema/feature.schema.json
+create  .david/schema/prd.schema.json
+create  .david/schema/requirement.schema.json
+create  .david/schema/review.schema.json
+create  .david/schema/spec.schema.json
+create  docs/requirements/
+create  docs/features/
+create  docs/specs/
+create  docs/reviews/
+create  docs/supporting/
+init: 13 created, 0 skipped

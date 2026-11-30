@@ -245,3 +245,50 @@ agents_md: AGENTS.md
 		})
 	}
 }
+
+// TestLoadConfigAcceptsRequiredSections pins that the config key added for PRD
+// requirement 27 never makes the flat config parser refuse the file: block
+// style, flow style and a nested list must all load with zero problems. A
+// config validate accepts but Find refuses would make every verb exit 2 on a
+// workspace whose only fault is an optional key.
+func TestLoadConfigAcceptsRequiredSections(t *testing.T) {
+	const base = `schema_version: 1
+slug: demo
+name: Demo
+docs_root: docs
+release_branch: main
+active_card_statuses: {}
+approval_gates: []
+phases: []
+agents_md: AGENTS.md
+`
+	cases := []struct {
+		name string
+		key  string
+	}{
+		{"block map", "required_sections:\n  R: [Statement]\n"},
+		{"block map nested list", "required_sections:\n  R:\n    - Statement\n    - Rationale\n"},
+		{"flow map", "required_sections: {R: [Statement], F: [Outcome]}\n"},
+		{"two kinds nested", "required_sections:\n  R:\n    - Statement\n  F:\n    - Outcome\n"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg, probs := LoadConfig([]byte(base + tc.key))
+			if len(probs) != 0 {
+				t.Fatalf("LoadConfig problems = %v, want none", probs)
+			}
+			if cfg.SchemaVersion != 1 {
+				t.Errorf("SchemaVersion = %d, want 1", cfg.SchemaVersion)
+			}
+			if len(cfg.RequiredSections) == 0 {
+				t.Fatalf("RequiredSections = %v, want the decoded map", cfg.RequiredSections)
+			}
+			if tc.name == "block map nested list" {
+				want := map[string][]string{"R": {"Statement", "Rationale"}}
+				if !reflect.DeepEqual(cfg.RequiredSections, want) {
+					t.Errorf("RequiredSections = %v, want %v", cfg.RequiredSections, want)
+				}
+			}
+		})
+	}
+}
