@@ -1,0 +1,7 @@
+action: define
+item: R14 Reconnect on feed drop   (state draft, priority must, phase v0.1)
+why: R14 is draft, a statement, rationale, criterion and feature link are needed, F3 (feature) is shipped, no pending review blocks it.
+read: docs/requirements/R14-reconnect-on-feed-drop.yaml
+steps: Write the statement, rationale, one criterion and a feature link in docs/requirements/R14-*.yaml; run david validate docs/requirements/R14-reconnect-on-feed-drop.yaml.
+requires_approval: false
+blocked: -
