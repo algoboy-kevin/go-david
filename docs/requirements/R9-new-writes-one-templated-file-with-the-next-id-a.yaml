@@ -1,0 +1,33 @@
+id: R9
+title: "new writes one templated file with the next ID and refuses overwrite"
+statement: "When `new` runs, `david` shall write one file from the template with the next free ID in its initial state and shall refuse to overwrite."
+rationale: "PRD §10: new is the only verb that creates an item; §6 rule 6: IDs are never reused."
+priority: must
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R9.1
+    text: "write one file from the template with the next free ID in its initial state"
+    state: passed
+    evidence: "\"func TestNewEndToEnd(t *testing.T) {\" -- cmd/david/new_test.go:80"
+    evidence_level: unit
+  - id: R9.2
+    text: "refuse to overwrite an existing file"
+    state: passed
+    evidence: "\"func TestNewRefusesExistingTarget(t *testing.T) {\" -- cmd/david/new_test.go:114"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

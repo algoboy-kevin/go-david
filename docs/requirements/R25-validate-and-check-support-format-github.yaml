@@ -1,0 +1,33 @@
+id: R25
+title: "validate and check support --format github"
+statement: "`validate` and `check` shall support `--format github` annotations."
+rationale: "PRD §10: validate and check take --format github so CI shows annotations on the files."
+priority: could
+phase: "v1.1.0"
+state: draft
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R25.1
+    text: "check supports --format github annotations"
+    state: not_run
+    evidence: ""
+    evidence_level: unit
+  - id: R25.2
+    text: "validate supports --format github annotations"
+    state: not_run
+    evidence: ""
+    evidence_level: none
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

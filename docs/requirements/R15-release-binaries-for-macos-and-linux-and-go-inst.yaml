@@ -1,0 +1,33 @@
+id: R15
+title: "Release binaries for macOS and Linux, and go install"
+statement: "The release shall provide binaries for macOS and Linux on arm64 and amd64, and `go install` shall work."
+rationale: "PRD §10 install: release binaries for macOS and Linux on arm64 and amd64, and go install."
+priority: must
+phase: "v1.0.0"
+state: draft
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R15.1
+    text: "release binaries for macOS and Linux on arm64 and amd64"
+    state: not_run
+    evidence: ""
+    evidence_level: none
+  - id: R15.2
+    text: "go install works"
+    state: not_run
+    evidence: ""
+    evidence_level: none
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

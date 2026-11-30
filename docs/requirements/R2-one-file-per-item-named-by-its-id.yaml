@@ -1,0 +1,33 @@
+id: R2
+title: "One file per item, named by its ID"
+statement: "`david` shall read each item from exactly one file whose name starts with its ID."
+rationale: "PRD §6 rule 1 (one item, one file) gives every worker its own write boundary and every change its own diff (§4 goal 3)."
+priority: must
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R2.1
+    text: "read each item from exactly one file"
+    state: passed
+    evidence: "\"func TestBuildIndexDuplicateAcrossFiles(t *testing.T) {\" -- internal/workspace/refs_test.go:22"
+    evidence_level: unit
+  - id: R2.2
+    text: "file name starts with its ID"
+    state: passed
+    evidence: "\"func TestValidateIDMismatch(t *testing.T) {\" -- internal/validate/validate_test.go:163"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

@@ -13,4 +13,4 @@ reviews:
   -
 next: done  -  All eligible items are done; no eligible requirement remains.
 validate: 0 problems
-check: 0 errors, 0 warnings
+check: 0 errors, 1 warnings

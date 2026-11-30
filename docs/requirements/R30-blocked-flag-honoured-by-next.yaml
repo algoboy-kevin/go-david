@@ -1,0 +1,33 @@
+id: R30
+title: "blocked flag honoured by next"
+statement: "A requirement, feature or spec may carry `blocked: true` with a reason, and `next` shall not offer it."
+rationale: "PRD §6 rule 8: blocked is a flag, not a state; §9: next never offers blocked work."
+priority: should
+phase: "v1.0.0"
+state: draft
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R30.1
+    text: "next does not offer a blocked requirement"
+    state: passed
+    evidence: "\"func TestIneligible(t *testing.T) {\" -- internal/next/next_test.go:170"
+    evidence_level: unit
+  - id: R30.2
+    text: "next does not offer a blocked feature or spec"
+    state: not_run
+    evidence: ""
+    evidence_level: none
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

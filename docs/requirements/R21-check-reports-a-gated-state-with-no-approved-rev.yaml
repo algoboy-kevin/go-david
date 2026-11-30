@@ -1,0 +1,28 @@
+id: R21
+title: "check reports a gated state with no approved review"
+statement: "Where the workspace config names an approval gate, `check` shall report a gated state that has no approved review item behind it."
+rationale: "PRD §8 approval gates: a gated state with no approved review behind it is a check finding, as the workspace config names it."
+priority: should
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R21.1
+    text: "report a gated state that has no approved review item behind it"
+    state: passed
+    evidence: "\"func TestCheckApprovalNeedsAnApprovedReview(t *testing.T) {\" -- internal/gates/approval_test.go:68"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.
