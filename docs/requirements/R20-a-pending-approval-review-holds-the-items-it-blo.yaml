@@ -1,0 +1,33 @@
+id: R20
+title: "A pending approval review holds the items it blocks"
+statement: "While a review item that requires approval is pending, `next` shall not offer the items it blocks and `check` shall report an error for any of them that is `in_progress` or beyond."
+rationale: "PRD §8 effects: a pending review that requires approval holds the items it blocks, so no work starts on an undecided question."
+priority: must
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R20.1
+    text: "next shall not offer the items a pending approval review blocks"
+    state: passed
+    evidence: "\"func TestReviewSuppression(t *testing.T) {\" -- internal/next/next_test.go:125"
+    evidence_level: unit
+  - id: R20.2
+    text: "check reports an error for a blocked item that is in_progress or beyond"
+    state: passed
+    evidence: "\"{\"pending approval review blocks in_progress requirement\", func() output.Items {\" -- internal/gates/gates_test.go:368"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

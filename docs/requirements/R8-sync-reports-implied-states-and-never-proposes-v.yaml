@@ -1,0 +1,33 @@
+id: R8
+title: "sync reports implied states and never proposes verified"
+statement: "When `sync` runs with a card list, `david` shall report each card's implied state for the items it cites and every mismatch with the stored state, and shall never propose `verified`."
+rationale: "PRD §7: sync compares stored states with the cards and proposes moves; only criteria with evidence may reach verified."
+priority: should
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R8.1
+    text: "report each card's implied state and every mismatch"
+    state: passed
+    evidence: "\"func TestAnalyzeMultipleCards(t *testing.T) {\" -- internal/cards/cards_test.go:145"
+    evidence_level: unit
+  - id: R8.2
+    text: "never propose verified"
+    state: passed
+    evidence: "\"func TestSyncNeverProposesVerified(t *testing.T) {\" -- internal/cards/cards_test.go:251"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

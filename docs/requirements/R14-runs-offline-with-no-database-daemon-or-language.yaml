@@ -1,0 +1,33 @@
+id: R14
+title: "Runs offline with no database, daemon or language model"
+statement: "`david` shall run without a network, a database, a daemon or a language model, and shall open no file outside the workspace except a card file it is given."
+rationale: "PRD §5 non-goals and §1: a single static binary with no database, daemon, network or language model."
+priority: must
+phase: "v1.0.0"
+state: draft
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R14.1
+    text: "run without a network, a database, a daemon or a language model"
+    state: not_run
+    evidence: ""
+    evidence_level: none
+  - id: R14.2
+    text: "open no file outside the workspace except a card file it is given"
+    state: not_run
+    evidence: ""
+    evidence_level: none
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

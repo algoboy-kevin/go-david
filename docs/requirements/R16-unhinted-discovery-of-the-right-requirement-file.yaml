@@ -1,0 +1,28 @@
+id: R16
+title: "Unhinted discovery of the right requirement file"
+statement: "A fresh agent session given only the repository shall find the right requirement file without a hint (measured, section 15)."
+rationale: "PRD §15: measured success target for unhinted discovery (4 of 4 before release); a measurement, not a unit test."
+priority: should
+phase: "v1.0.0"
+state: draft
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R16.1
+    text: "a fresh agent finds the right requirement file without a hint"
+    state: not_run
+    evidence: ""
+    evidence_level: none
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

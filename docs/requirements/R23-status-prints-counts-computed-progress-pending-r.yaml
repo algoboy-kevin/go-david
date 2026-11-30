@@ -1,0 +1,33 @@
+id: R23
+title: "status prints counts, computed progress, pending reviews and problem counts"
+statement: "When `status` runs, `david` shall print counts by kind and state, computed progress, pending reviews and the problem counts."
+rationale: "PRD §9: status is the one-screen dashboard showing where the project is."
+priority: should
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R23.1
+    text: "print counts by kind and state and computed progress"
+    state: passed
+    evidence: "\"func TestBuildCountsProgressReviews(t *testing.T) {\" -- internal/status/status_test.go:83"
+    evidence_level: unit
+  - id: R23.2
+    text: "print pending reviews and the problem counts"
+    state: passed
+    evidence: "\"func TestStatusProblemCountsAndNext(t *testing.T) {\" -- cmd/david/status_test.go:208"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

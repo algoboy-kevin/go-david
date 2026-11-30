@@ -1,0 +1,33 @@
+id: R29
+title: "trace prints the connected tree from requirement to evidence"
+statement: "`trace` shall print the tree from requirement to feature, criteria, spec, code paths and evidence locations."
+rationale: "PRD §10: trace prints the connected tree for one item, from requirement through criteria, spec and evidence."
+priority: should
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R29.1
+    text: "print the tree from requirement to feature, spec and code paths"
+    state: passed
+    evidence: "\"func TestRunTraceGoldens(t *testing.T) {\" -- cmd/david/trace_test.go:79"
+    evidence_level: unit
+  - id: R29.2
+    text: "print the criteria and the evidence locations"
+    state: passed
+    evidence: "\"func TestNestedCriteriaTree(t *testing.T) {\" -- internal/output/trace_test.go:50"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

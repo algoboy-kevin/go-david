@@ -1,0 +1,33 @@
+id: R26
+title: "init writes the guides and check reports an outdated guide"
+statement: "`init` shall write the guides under `.david/guides/` and `check` shall report an outdated guide."
+rationale: "PRD §12: guides are short, version-stamped files that check flags when they drift from the template."
+priority: should
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R26.1
+    text: "init writes the guides under .david/guides"
+    state: passed
+    evidence: "\"func TestRunInitWritesGuidesOnceAndNeverOverwrites(t *testing.T) {\" -- cmd/david/init_guides_parent_test.go:16"
+    evidence_level: unit
+  - id: R26.2
+    text: "check reports an outdated guide"
+    state: passed
+    evidence: "\"func TestCheckReportsGuideDrift(t *testing.T) {\" -- cmd/david/init_guides_parent_test.go:57"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

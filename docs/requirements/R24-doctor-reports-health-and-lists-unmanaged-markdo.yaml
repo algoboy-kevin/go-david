@@ -1,0 +1,33 @@
+id: R24
+title: "doctor reports health and lists unmanaged Markdown, writing nothing"
+statement: "When `doctor` runs, `david` shall report the workspace's health and list unmanaged Markdown under the docs root with the front-matter each would need, and shall write nothing."
+rationale: "PRD §10: doctor is a read-only health report that guides adoption of an existing repository."
+priority: should
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R24.1
+    text: "report the workspace health and list unmanaged Markdown"
+    state: passed
+    evidence: "\"func TestDoctorGoldens(t *testing.T) {\" -- cmd/david/doctor_test.go:116"
+    evidence_level: unit
+  - id: R24.2
+    text: "write nothing"
+    state: passed
+    evidence: "\"func TestDoctorWritesNothing(t *testing.T) {\" -- cmd/david/doctor_test.go:87"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

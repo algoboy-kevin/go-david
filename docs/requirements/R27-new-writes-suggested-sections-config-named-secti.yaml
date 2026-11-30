@@ -1,0 +1,33 @@
+id: R27
+title: "new writes suggested sections; config-named sections warn in check"
+statement: "`new` shall write the suggested sections for its kind, and the config may name sections a kind must contain, reported by `check` as warnings."
+rationale: "PRD §6 and §10: new writes the suggested sections for each kind; the config may name required sections, reported as warnings."
+priority: could
+phase: "v1.1.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R27.1
+    text: "new writes the suggested sections for its kind"
+    state: passed
+    evidence: "\"func TestNewRequiredSectionWarning(t *testing.T) {\" -- cmd/david/new_test.go:245"
+    evidence_level: unit
+  - id: R27.2
+    text: "check reports a missing configured section as a warning"
+    state: passed
+    evidence: "\"func TestMissingSectionCoversEveryKind(t *testing.T) {\" -- cmd/david/check_test.go:471"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

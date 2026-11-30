@@ -1,0 +1,33 @@
+id: R3
+title: "validate reports each failing file with path, field and fix"
+statement: "When `validate` runs, `david` shall report every file that fails its schema with path, field and fix, and exit non-zero."
+rationale: "PRD §10: validate and check name the file, the field and the fix, so an agent with no context can repair a bad file."
+priority: must
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R3.1
+    text: "report every file that fails its schema with path, field and fix"
+    state: passed
+    evidence: "\"func TestValidateCollects(t *testing.T) {\" -- internal/validate/validate_test.go:130"
+    evidence_level: unit
+  - id: R3.2
+    text: "exit non-zero on failure"
+    state: passed
+    evidence: "\"func TestRunValidateExitCodes(t *testing.T) {\" -- cmd/david/validate_test.go:68"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

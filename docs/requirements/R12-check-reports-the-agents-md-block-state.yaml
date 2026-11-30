@@ -1,0 +1,28 @@
+id: R12
+title: "check reports the AGENTS.md block state"
+statement: "`check` shall report an `AGENTS.md` block that is missing, outdated or differs from the template."
+rationale: "PRD §12: check reports a missing, outdated or edited block against the template hash."
+priority: should
+phase: "v1.0.0"
+state: done
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R12.1
+    text: "report a missing, outdated or edited block"
+    state: passed
+    evidence: "\"func TestCheckAgentsBlockStates(t *testing.T) {\" -- cmd/david/check_agents_block_test.go:27"
+    evidence_level: unit
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.

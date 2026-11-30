@@ -1,0 +1,33 @@
+id: R1
+title: "Find the workspace from the nearest ancestor"
+statement: "When a command runs inside a repository, `david` shall find the workspace from the nearest ancestor holding `.david/` and shall create one only through `init`."
+rationale: "PRD §6 finds the workspace by walking up from the current directory, as git finds .git; §4 goal 1 keeps the repository the only source of truth."
+priority: must
+phase: "v1.0.0"
+state: draft
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R1.1
+    text: "find the workspace from the nearest ancestor holding .david/"
+    state: passed
+    evidence: "\"func TestFindNearest(t *testing.T) {\" -- internal/workspace/workspace_test.go:71"
+    evidence_level: unit
+  - id: R1.2
+    text: "create one only through init"
+    state: not_run
+    evidence: ""
+    evidence_level: none
+body: |
+  ## Statement
+
+  What the system must do.
+
+  ## Rationale
+
+  Why this requirement exists.
+
+  ## Acceptance
+
+  How this requirement will be proven.
