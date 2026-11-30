@@ -223,7 +223,7 @@ Evidence resolver rule: parse `^"(.+)" -- ([^:]+):([1-9][0-9]*)$`; resolve `<pat
 | `version` | `--json` |
 | `completion` | `bash\|zsh\|fish` |
 
-Aliases kept through 1.x `[READ: PRD D5]`: `lint` dispatches to `check --only lint`, `verify` to `check --evidence`, `scan-prd` to `check --prd-refs`, `doc read REF` to `show REF --body`. Aliases add no stderr note, so their stdout is byte-identical to the target.
+Aliases kept through 1.x `[READ: PRD D5]`: `lint` and `verify` are cobra `Aliases` on `check`, so they take the same flags, produce byte-identical stdout and the same exit codes, and cannot drift from the command they name. `doc read REF` is deliberately not a command: it is documented as `show REF --body`, and a wrapper would duplicate `show`'s section handling for no gain. `scan-prd` is **not shipped in 1.0**: the PRD scan it would run (every requirements row in `docs/PRD.md` mapping to an `R#`, and every `R#` appearing in a row) does not exist, and an alias to nothing is worse than no alias. The earlier revision of this paragraph named the flags `--only lint`, `--evidence` and `--prd-refs`; none of those flags was ever implemented, which is why the claim is replaced rather than extended.
 
 Exit codes: **0** success (warnings allowed); **1** one or more errors or a refusal (`validate`, `check`, `new` overwrite, an approval-gated write); **2** cannot run (workspace not found, unsupported `schema_version`, unreadable config or card file, `git` missing for `--rev`/`--diff`, bad flags). `next` always exits 0 because it is advice `[DESIGN]`.
 
@@ -400,7 +400,7 @@ The same tree read as 800 git blobs `[PROBED: A6]`; file creation of the 800 fil
 Deviations from the requirements or repository documents (proposals only; no repository file was edited):
 
 1. PRD section 10 calls the config directory a proposed name; this design confirms `.david/` as ruled in D3.
-2. PRD D5 leaves aliases to the design; this design keeps `lint`, `verify`, `scan-prd` and `doc read` as thin aliases with no stderr note.
+2. PRD D5 leaves aliases to the design; this design keeps `lint` and `verify` as cobra aliases of `check`, documents `doc read REF` as `show REF --body`, and leaves `scan-prd` unshipped until the PRD scan exists (A8).
 3. The PRD's 4,000-character block budget is kept; the reference prototype's block was smaller, so a new recipe may fit only if another is shortened.
 4. GoReleaser's documentation site could not be read under the network allowance; the choice to defer it is therefore based on the GitHub repository only.
 

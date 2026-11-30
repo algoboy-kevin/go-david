@@ -44,7 +44,11 @@ const checkFlagFix = "pass --json, --strict, --rev, --diff or --format"
 
 func newCheckCmd() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:           "check",
+		Use: "check",
+		// lint and verify are the historical spellings PRD D5 keeps through 1.x.
+		// As cobra aliases they cannot drift from the command they name; a second
+		// command per spelling would be a second implementation of check.
+		Aliases:       []string{"lint", "verify"},
 		Short:         "check references, duplicate IDs and dependency cycles",
 		SilenceErrors: true,
 		SilenceUsage:  true,

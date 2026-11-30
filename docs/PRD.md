@@ -318,7 +318,7 @@ Ruled by the owner (2026-11-30): the CLI is the core and everything calls it; th
 | D2 | May `sync` write a state field | No in 1.0: proposals only |
 | D3 | Name of the config directory | `.david/` |
 | D4 | Migration from the earlier database-backed plugin | Out of the public core: a one-time converter in the plugin's repository emits files in this format, validated by `david validate` and `check` |
-| D5 | `lint`, `verify`, `scan-prd`, `doc read` as aliases | Kept as thin aliases through 1.x, decided in the design |
+| D5 | `lint`, `verify`, `scan-prd`, `doc read` as aliases | **Ruled (implementation, 2026-11-30):** `lint` and `verify` ship as cobra aliases of `check`; `doc read REF` is `show REF --body`, not a command; `scan-prd` is deferred until the PRD scan exists, because an alias with no rule behind it reports nothing |
 | D6 | Distribution beyond `go install` and release binaries | A package-manager tap after the first release |
 | D7 | License | MIT |
 | D8 | How the UI approves a review item or changes a state, since the plugin calls only the CLI | **Ruled (owner delegated the call, 2026-11-30): yes.** One narrow verb, `david set <REF> state=<value> [reason=...]`, edits only the strict state fields of one item, runs the gate and writes atomically. It relaxes the scaffold-only ruling for state fields only; no other field is ever written by it. Built last in 1.0 (task GD-29) |
