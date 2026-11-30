@@ -76,8 +76,9 @@ func TestCheckReportsGuideDrift(t *testing.T) {
 	}
 	out.Reset()
 	errb.Reset()
-	if code := run([]string{"check"}, &out, &errb); code != exitFindings {
-		t.Fatalf("check with a stale guide = %d, want %d", code, exitFindings)
+	// A stale guide is a warning, and warnings do not change the exit status.
+	if code := run([]string{"check"}, &out, &errb); code != exitOK {
+		t.Fatalf("check with a stale guide = %d, want %d", code, exitOK)
 	}
 	if !strings.Contains(out.String(), "guide_outdated") || !strings.Contains(out.String(), "workflow.md") {
 		t.Errorf("check did not report guide_outdated for workflow.md: %q", out.String())
