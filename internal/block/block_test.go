@@ -236,3 +236,24 @@ func TestPreviewOfDamagedFileIsTheFile(t *testing.T) {
 		t.Fatalf("Locate(damaged) = %q, want damaged", state)
 	}
 }
+
+// A marker whose attributes were corrupted must read as DAMAGED, not absent:
+// reading it as absent made `init` append a second managed block beside the
+// broken one, so david damaged its own file and the next check called it
+// damaged anyway. Exact parsing still decides "marker"; the prefix decides
+// "damage".
+func TestCorruptMarkersAreDamagedNotAbsent(t *testing.T) {
+	cases := map[string]string{
+		"begin without attributes":  "<!-- david:begin -->\ntext\n",
+		"begin with junk attribute": "<!-- david:begin template=1 sha256=zzzz -->\ntext\n",
+		"begin without the arrow":   "<!-- david:begin template=1 sha256=b3ff0dd027ae0dde\ntext\n",
+		"truncated end marker":      string(currentFile()) + "<!-- david:end\n",
+	}
+	for name, file := range cases {
+		t.Run(name, func(t *testing.T) {
+			if state, _ := Locate([]byte(file)); state != StateDamaged {
+				t.Errorf("state = %q, want damaged", state)
+			}
+		})
+	}
+}

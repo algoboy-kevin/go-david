@@ -133,6 +133,9 @@ body: Free prose.
 func newCheckWorkspace(t *testing.T) string {
 	t.Helper()
 	dir := newTestWorkspace(t)
+	// A11's missing warning fires on an absent configured file: give existing
+	// check fixtures a current block so their goldens stay byte-identical.
+	writeTestFile(t, filepath.Join(dir, "AGENTS.md"), currentAgentsFile())
 	writeTestFile(t, filepath.Join(dir, "docs", "requirements", "R14-a.yaml"), checkRequirementYAML)
 	writeTestFile(t, filepath.Join(dir, "docs", "features", "F8-reconnect.md"), checkFeatureMD)
 	writeTestFile(t, filepath.Join(dir, "docs", "specs", "S4-contract.md"), checkSpecMD)
@@ -249,6 +252,7 @@ func TestRunCheckFindings(t *testing.T) {
 			name: "cycle",
 			build: func(t *testing.T) string {
 				dir := newTestWorkspace(t)
+				writeTestFile(t, filepath.Join(dir, "AGENTS.md"), currentAgentsFile())
 				writeTestFile(t, filepath.Join(dir, "docs", "features", "F1.md"),
 					"---\nid: F1\ntitle: First\nstate: planned\nneeds: [F2]\n---\nBody.\n")
 				writeTestFile(t, filepath.Join(dir, "docs", "features", "F2.md"),

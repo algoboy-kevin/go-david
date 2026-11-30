@@ -8,9 +8,11 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/algoboy-kevin/go-david/internal/block"
 	"github.com/algoboy-kevin/go-david/internal/gates"
 	"github.com/algoboy-kevin/go-david/internal/model"
 	"github.com/algoboy-kevin/go-david/internal/output"
+	"github.com/algoboy-kevin/go-david/internal/source"
 	"github.com/algoboy-kevin/go-david/internal/template"
 	"github.com/algoboy-kevin/go-david/internal/workspace"
 	"github.com/spf13/cobra"
@@ -131,6 +133,19 @@ func runCheckBody(fl *checkFlags, positional []string, stdout, stderr io.Writer)
 	// the section warnings below use the same config every other verb sees.
 	cfg := ws.Config
 
+	// The evidence resolver and the block check read the same source: the
+	// working tree, or one revision through a single git batch (A6).
+	var reader gates.LineReader = func(path string) ([]byte, bool) {
+		body, err := src.Read(path)
+		if err != nil {
+			return nil, false
+		}
+		return body, true
+	}
+	if gitSrc != nil {
+		reader = gitSrc.Read
+	}
+
 	paths, err := src.List()
 	if err != nil {
 		fmt.Fprintf(stderr, "david check: list workspace: %v\nfix: check the workspace is readable\n", err)
@@ -147,19 +162,9 @@ func runCheckBody(fl *checkFlags, positional []string, stdout, stderr io.Writer)
 	findings = append(findings, checkMissingSections(items, cfg)...)
 	findings = append(findings, checkGuideDrift(src)...)
 
-	// The evidence resolver is the only gate that needs a source: the working
-	// tree through Source, or one revision through a single git batch (A6).
-	var reader gates.LineReader = func(path string) ([]byte, bool) {
-		body, err := src.Read(path)
-		if err != nil {
-			return nil, false
-		}
-		return body, true
-	}
-	if gitSrc != nil {
-		reader = gitSrc.Read
-	}
 	findings = append(findings, gates.CheckEvidence(items, reader)...)
+	// A11's four block states are findings on the configured AgentsMD file.
+	findings = append(findings, checkAgentsBlock(reader, cfg)...)
 
 	// --diff compares the merge-base side with the current working tree, so
 	// an uncommitted edit is seen exactly like a committed one. criterion_edited_to_pass
@@ -303,6 +308,75 @@ func checkMissingSections(items output.Items, cfg model.Config) []workspace.Find
 		}
 	}
 	return out
+}
+
+// maxAgentDiffLines bounds the edited-block diff that travels in the finding's
+// message: the compact output stays one line and a long template edit cannot
+// flood a check run.
+const maxAgentDiffLines = 10
+
+// checkAgentsBlock maps the pure block state machine to A11's four codes. The
+// reader is check's source (working tree or one revision), so this function
+// does no I/O. An absent file and a file with no marker pair are both `absent`
+// to block.Locate and both report the missing warning.
+func checkAgentsBlock(read gates.LineReader, cfg model.Config) []workspace.Finding {
+	name := cfg.AgentsMD
+	if name == "" {
+		name = defaultAgentsName
+	}
+	file := name
+	if cleaned, err := source.Clean(name); err == nil {
+		file = cleaned
+	}
+	body, ok := read(file)
+	if !ok {
+		body = nil
+	}
+	state, b := block.Locate(body)
+	finding := func(code string, severity workspace.Severity, message, fix string) []workspace.Finding {
+		return []workspace.Finding{{
+			Code: code, Severity: severity, Ref: file, File: file,
+			Message: message, Fix: fix,
+		}}
+	}
+	switch state {
+	case block.StateAbsent:
+		return finding("agents_block_missing", workspace.SevWarning,
+			"no managed david block found", "run david init to add the managed block to "+file)
+	case block.StateOutdated:
+		return finding("agents_block_outdated", workspace.SevWarning,
+			fmt.Sprintf("managed block is template %d, current template is %d", b.Template, block.CurrentTemplate),
+			"run david init to refresh "+file)
+	case block.StateEdited:
+		want := block.Preview(body, template.AgentsBlock(), block.CurrentTemplate)
+		diff := compactDiff(block.Diff(body, want, file))
+		message := "managed block was edited"
+		if diff != "" {
+			message += "; " + diff
+		}
+		return finding("agents_block_edited", workspace.SevError, message,
+			"restore the managed block in "+file+" or run david init --force-agents-md")
+	case block.StateDamaged:
+		return finding("agents_block_damaged", workspace.SevError,
+			"managed block markers are damaged: expected exactly one begin and one end marker in order",
+			"restore the david markers in "+file+" or run david init --force-agents-md")
+	default:
+		return nil
+	}
+}
+
+// compactDiff folds block.Diff's lines into one finding-message line, bounded
+// to the first maxAgentDiffLines lines with an explicit truncation marker.
+func compactDiff(diff string) string {
+	if diff == "" {
+		return ""
+	}
+	lines := strings.Split(strings.TrimSuffix(diff, "\n"), "\n")
+	if len(lines) > maxAgentDiffLines {
+		lines = append(lines[:maxAgentDiffLines],
+			fmt.Sprintf("... %d more diff lines", len(lines)-maxAgentDiffLines))
+	}
+	return strings.Join(lines, " / ")
 }
 
 func countFindings(findings []workspace.Finding) (errors, warnings int) {

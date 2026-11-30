@@ -1,0 +1,2 @@
+warning  agents_block_missing  AGENTS.md  no managed david block found  run david init to add the managed block to AGENTS.md
+check: 0 errors, 1 warnings

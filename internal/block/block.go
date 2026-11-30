@@ -111,6 +111,16 @@ func scanLines(data []byte) []span {
 	return lines
 }
 
+// beginLike reports a line that starts like a begin marker even when its
+// attributes are corrupt, and endLike the same for an end marker. Only exact
+// parsing counts as a marker; these two turn a broken marker into "damaged"
+// instead of "absent", so init cannot append a second block beside it.
+func beginLike(line string) bool {
+	return strings.HasPrefix(markerText(line), "<!-- david:begin")
+}
+
+func endLike(line string) bool { return strings.HasPrefix(markerText(line), "<!-- david:end") }
+
 // markerText removes indentation and a UTF-8 BOM from the first line.
 func markerText(line string) string {
 	return strings.TrimPrefix(strings.TrimSpace(line), "\ufeff")
@@ -186,6 +196,13 @@ func Locate(file []byte) (State, Block) {
 		}
 		if markerText(ln.text) == endMarker {
 			marks = append(marks, marker{line: ln})
+			continue
+		}
+		// A line that is clearly meant to be a marker but does not parse is
+		// damage, not absence. Reading it as absent made `init` append a SECOND
+		// managed block beside the broken one — david damaging its own file.
+		if beginLike(ln.text) || endLike(ln.text) {
+			return StateDamaged, emptyBlock()
 		}
 	}
 

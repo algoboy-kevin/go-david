@@ -1,0 +1,2 @@
+warning  agents_block_outdated  AGENTS.md  managed block is template 0, current template is 1  run david init to refresh AGENTS.md
+check: 0 errors, 1 warnings
