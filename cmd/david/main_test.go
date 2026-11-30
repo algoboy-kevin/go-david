@@ -10,6 +10,7 @@ import (
 const wantUsage = "david - manage a project's product documents as files\n" +
 	"usage: david <command> [flags] [arguments]\n" +
 	"commands:\n" +
+	"  graph     print the feature dependency graph\n" +
 	"  list      print one line per item\n" +
 	"  show      print one item's detail or body\n" +
 	"  validate  check item files against their schema\n" +

@@ -1,0 +1,1 @@
+{"schema":1,"command":"graph","ok":false,"error":{"code":"dependency_cycle","message":"dependency cycle: F1 -\u003e F2 -\u003e F1","fix":"remove one edge in the cycle"}}
