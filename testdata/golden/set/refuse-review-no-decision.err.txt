@@ -1,0 +1,2 @@
+david set: docs/reviews/REV1-scope.md: decision: approved requires a decision
+fix: record the decision on REV1

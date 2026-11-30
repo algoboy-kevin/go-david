@@ -1,0 +1,1 @@
+{"schema":1,"command":"set","ok":false,"ref":"R2","changes":[],"error":{"code":"state_gate_unmet","file":"docs/requirements/R2-backoff.yaml","field":"features","message":"approved requires at least one linked feature","fix":"link a feature in R2"}}

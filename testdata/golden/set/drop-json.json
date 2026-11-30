@@ -1,0 +1,1 @@
+{"schema":1,"command":"set","ok":true,"ref":"R1","file":"docs/requirements/R1-reconnect.yaml","changes":[{"field":"state","from":"approved","to":"dropped"},{"field":"state_reason","from":"","to":"superseded by R9"}]}

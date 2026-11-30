@@ -1,0 +1,2 @@
+REV1  state  pending -> approved  docs/reviews/REV1-scope.md
+REV1  decision  (absent) -> Option A  docs/reviews/REV1-scope.md

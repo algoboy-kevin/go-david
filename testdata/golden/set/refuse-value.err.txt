@@ -1,0 +1,2 @@
+david set: docs/requirements/R1-reconnect.yaml: state: shipped is not a requirement state for R1
+fix: use one of draft, approved, in_progress, done, dropped

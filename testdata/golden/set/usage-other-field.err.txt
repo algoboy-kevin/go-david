@@ -1,0 +1,2 @@
+david set: field "priority" is not settable with set; only state and reason are
+fix: pass state=<value> and, when the state needs one, reason=<text>
