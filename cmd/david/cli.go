@@ -49,6 +49,7 @@ func verbs() []verb {
 		{Name: "init", Summary: "create the workspace skeleton and config", RunExit: runInitExit},
 		{Name: "list", Summary: "print one line per item", RunExit: runListExit},
 		{Name: "new", Summary: "scaffold one item with the next free ID", RunExit: runNewExit},
+		{Name: "review", Summary: "print pending reviews or one review's detail", RunExit: runReviewExit},
 		{Name: "show", Summary: "print one item's detail or body", RunExit: runShowExit},
 		{Name: "trace", Summary: "print the connected tree for one item", RunExit: runTraceExit},
 		{Name: "validate", Summary: "check item files against their schema", Run: runValidate},

@@ -1,0 +1,2 @@
+REV3  pending  high  Scope change  blocks R20  recommend: option-b
+REV1  pending  low  Timing question  blocks R14,REV3  recommend: -

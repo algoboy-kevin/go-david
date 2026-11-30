@@ -1,0 +1,15 @@
+REV3  pending  high  Scope change  blocks R20  recommend: option-b
+type: scope_change
+requires_user_approval: true
+recommendation: option-b
+blocks: R20
+related: R14
+decision: -
+reason: -
+revisit: -
+superseded_by: -
+options:
+  option-a  Keep the original scope.
+  option-b  Take the new scope.
+blocked by:
+  REV1
