@@ -12,7 +12,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [1.0.0]
 
-No release date: no tag exists yet. The entries below are the content of `wave/6-release-readiness` at `c61d694`.
+No release date: no tag exists yet. The entries below are the content of `development` up to this release.
+
+### Known limitations (deferred acceptance)
+
+The functional requirements are delivered and tested; the PRD's *measured* acceptance is deferred to 1.1 by the owner's rule that acceptance is deferred per version, recorded here rather than dropped:
+
+- **Unhinted discovery** (PRD 15): pilot baseline 2 of 4, target 4 of 4 - **not run**.
+- **Unbriefed navigation** (PRD 15): the five fixed questions and their answer keys are defined in `docs/adoption.md`; **no run**.
+- **Ask instead of assume** (PRD 15): the five-ambiguity seeded workspace **does not exist yet**, so no baseline.
+- **Speed** (PRD 15): `validate`, `check` and `status` wall-clock on ~800 items **not recorded**; A13 measured the loader, not the verbs.
+
+Also deferred to 1.1: the `D5` aliases (`lint`, `verify`, `scan-prd`, `doc read`, GD-42) and the `next` readiness rule for a workspace with no features (GD-44).
 
 ### Added
 
