@@ -1,6 +1,6 @@
 id: R33
 title: "Check enforces the declared evidence level"
-statement: "`check` shall reject a passed or waived criterion that declares evidence_level none, and shall warn when a verb-facing criterion is proven at unit level only."
+statement: "`check` shall reject a passed or waived criterion that declares evidence_level none, and shall warn when a passed or waived verb-facing criterion is proven at unit level only."
 rationale: "A passed criterion with no declared evidence strength, or a criterion that claims a CLI verb runs while its proof is an injected unit test, is a claim the product model can see and should not pass silently."
 priority: should
 phase: "v1.1.0"
@@ -11,19 +11,22 @@ blocked: false
 criteria:
   - id: R33.1
     text: "a passed or waived criterion with evidence_level none is an error"
-    state: not_run
-    evidence_level: none
+    state: passed
+    evidence: '"name:  "none on a passed criterion is an error"," -- internal/gates/evidence_test.go:293'
+    evidence_level: unit
   - id: R33.2
-    text: "a criterion whose text names a verb action and whose level is unit is a warning, not a blocker"
-    state: not_run
-    evidence_level: none
+    text: "a passed or waived criterion whose text names a verb action and whose level is unit is a warning, not a blocker"
+    state: passed
+    evidence: '"name:  "unit with verb text warns"," -- internal/gates/evidence_test.go:329'
+    evidence_level: unit
 body: |
   ## Statement
 
   `check` reports `evidence_level_none` as an error when a criterion is passed or
   waived but declares `evidence_level: none`. It reports `evidence_level_low` as a
-  warning when the criterion's text matches the verb-action lexicon (runs, launches,
-  prints, exits, installs, connects, serves, writes, executes) and the level is unit.
+  warning when a passed or waived criterion's text matches the verb-action lexicon
+  (runs, launches, prints, exits, installs, connects, serves, executes) and the
+  level is unit.
 
   ## Rationale
 
@@ -32,8 +35,13 @@ body: |
   but it can refuse the two shapes it can see. A warning does not break existing
   workspaces; the error is a model inconsistency no workspace currently has.
 
+  The warning is limited to passed or waived criteria: a not_run criterion has made
+  no claim yet, and warning at plan time is noise. "writes" is excluded from the
+  lexicon because file writes are ordinary unit-testable behaviour and a negated
+  "writes nothing" is not a verb-reachability claim.
+
   ## Acceptance
 
-  A passed criterion with level none fails check; a unit-level criterion whose text
-  says "runs" warns and keeps exit 0 without --strict; existing clean workspaces stay
-  clean.
+  A passed criterion with level none fails check; a passed unit-level criterion whose
+  text says "runs" warns and keeps exit 0 without --strict; a not_run criterion with
+  the same text is silent; existing clean workspaces stay clean.

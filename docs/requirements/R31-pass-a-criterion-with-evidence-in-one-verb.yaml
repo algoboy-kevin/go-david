@@ -11,16 +11,19 @@ blocked: false
 criteria:
   - id: R31.1
     text: "pass writes state passed, the evidence and the level; --json and --dry-run report without a partial write"
-    state: not_run
-    evidence_level: none
+    state: passed
+    evidence: '"func TestRunPassWritesCriterionAndCheckIsClean(t *testing.T) {" -- cmd/david/pass_test.go:81'
+    evidence_level: unit
   - id: R31.2
     text: "pass refuses evidence that is not at the cited path:line and writes nothing"
-    state: not_run
-    evidence_level: none
+    state: passed
+    evidence: '"func TestRunPassWrongLineIsRefusedAndWritesNothing(t *testing.T) {" -- cmd/david/pass_test.go:122'
+    evidence_level: unit
   - id: R31.3
     text: "pass refuses an unknown criterion and a level outside the enumeration"
-    state: not_run
-    evidence_level: none
+    state: passed
+    evidence: '"func TestRunPassRefusals(t *testing.T) {" -- cmd/david/pass_test.go:259'
+    evidence_level: unit
 body: |
   ## Statement
 
