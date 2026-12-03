@@ -4,6 +4,7 @@ package gates
 
 import (
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -13,7 +14,18 @@ import (
 	"github.com/algoboy-kevin/go-david/internal/workspace"
 )
 
-const codeEvidenceUnresolved = "evidence_unresolved"
+const (
+	codeEvidenceUnresolved = "evidence_unresolved"
+	codeEvidenceLevelNone  = "evidence_level_none"
+	codeEvidenceLevelLow   = "evidence_level_low"
+)
+
+// verbActions is the lexicon from R33's binding ruling: whole words, any case.
+// A criterion whose text promises one of these actions cannot be proven by a
+// test that injects a runner, so a unit level is a claim the model can see.
+// "writes" is deliberately absent: file writes are ordinary unit-testable
+// behaviour, and a negated "writes nothing" is not a verb-reachability claim.
+var verbActions = regexp.MustCompile(`(?i)\b(runs|launches|prints|exits|installs|connects|serves|executes)\b`)
 
 // EvidenceRef is one parsed evidence string.
 type EvidenceRef struct {
@@ -75,14 +87,37 @@ type LineReader func(path string) ([]byte, bool)
 // at that line (trimmed, case-sensitive). A pass/waive with no evidence at all
 // stays state_gate_unmet (form missing), a non-empty non-quoted string on a
 // criterion that is NOT passed/waived stays evidence_free_text (warning).
+//
+// It also judges the declared level, which needs no file read: a satisfied
+// criterion cannot declare none (evidence_level_none, error), and a criterion
+// whose text names a verb action cannot rest on unit alone
+// (evidence_level_low, warning). The check stays read-only.
 func CheckEvidence(items output.Items, read LineReader) []workspace.Finding {
 	var out []workspace.Finding
 	for _, r := range items.Requirements {
 		for _, c := range r.Criteria {
+			checkEvidenceLevel(c, &out)
 			checkEvidenceCriterion(c, read, &out)
 		}
 	}
 	return sortFindings(out)
+}
+
+// checkEvidenceLevel applies R33: the two level shapes check can see without
+// reading a test. A warning is advisory; only --strict turns it into exit 1.
+func checkEvidenceLevel(c model.Criterion, out *[]workspace.Finding) {
+	if criterionSatisfied(c) && c.EvidenceLevel == model.EvNone {
+		addFinding(out, codeEvidenceLevelNone, workspace.SevError, c.ID, "evidence_level",
+			fmt.Sprintf("%s is %s but declares evidence_level none", c.ID, c.State),
+			"set evidence_level to the level the proof actually has")
+	}
+	if criterionSatisfied(c) && c.EvidenceLevel == model.EvUnit {
+		if verb := verbActions.FindString(c.Text); verb != "" {
+			addFinding(out, codeEvidenceLevelLow, workspace.SevWarning, c.ID, "evidence_level",
+				fmt.Sprintf("%s declares evidence_level unit but its text names the verb action %q", c.ID, verb),
+				"prove the verb through the built binary or declare unit honestly")
+		}
+	}
 }
 
 func checkEvidenceCriterion(c model.Criterion, read LineReader, out *[]workspace.Finding) {

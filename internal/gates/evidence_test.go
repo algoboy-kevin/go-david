@@ -277,3 +277,145 @@ func TestUniqueQuoteLine(t *testing.T) {
 		t.Errorf("UniqueQuoteLine(nil reader) = (%d, %d), want (0, 0)", line, count)
 	}
 }
+
+func TestCheckEvidenceLevel(t *testing.T) {
+	read := memReader(map[string]string{"a.go": "package a\nproven line\n"})
+	valid := `"proven line" -- a.go:2`
+	tests := []struct {
+		name  string
+		state model.CriterionState
+		level model.EvidenceLevel
+		text  string
+		ev    string
+		want  []workspace.Finding
+	}{
+		{
+			name:  "none on a passed criterion is an error",
+			state: model.CritPassed,
+			level: model.EvNone,
+			text:  "returns the parsed value",
+			ev:    valid,
+			want: []workspace.Finding{{
+				Code: "evidence_level_none", Severity: workspace.SevError, Ref: "R14.1", Field: "evidence_level",
+				Message: "R14.1 is passed but declares evidence_level none",
+				Fix:     "set evidence_level to the level the proof actually has",
+			}},
+		},
+		{
+			name:  "none on a waived criterion is an error",
+			state: model.CritWaived,
+			level: model.EvNone,
+			text:  "returns the parsed value",
+			ev:    valid,
+			want: []workspace.Finding{{
+				Code: "evidence_level_none", Severity: workspace.SevError, Ref: "R14.1", Field: "evidence_level",
+				Message: "R14.1 is waived but declares evidence_level none",
+				Fix:     "set evidence_level to the level the proof actually has",
+			}},
+		},
+		{
+			name:  "none on a not_run criterion is silent",
+			state: model.CritNotRun,
+			level: model.EvNone,
+			text:  "returns the parsed value",
+		},
+		{
+			name:  "none on a failed criterion is silent",
+			state: model.CritFailed,
+			level: model.EvNone,
+			text:  "returns the parsed value",
+		},
+		{
+			name:  "unit with verb text warns",
+			state: model.CritPassed,
+			level: model.EvUnit,
+			text:  "the binary runs the migration",
+			ev:    valid,
+			want: []workspace.Finding{{
+				Code: "evidence_level_low", Severity: workspace.SevWarning, Ref: "R14.1", Field: "evidence_level",
+				Message: `R14.1 declares evidence_level unit but its text names the verb action "runs"`,
+				Fix:     "prove the verb through the built binary or declare unit honestly",
+			}},
+		},
+		{
+			name:  "verb match is case-insensitive and whole word",
+			state: model.CritPassed,
+			level: model.EvUnit,
+			text:  "PRINTS the report and exits cleanly",
+			ev:    valid,
+			want: []workspace.Finding{{
+				Code: "evidence_level_low", Severity: workspace.SevWarning, Ref: "R14.1", Field: "evidence_level",
+				Message: `R14.1 declares evidence_level unit but its text names the verb action "PRINTS"`,
+				Fix:     "prove the verb through the built binary or declare unit honestly",
+			}},
+		},
+		{
+			name:  "unit without a verb declares honestly",
+			state: model.CritPassed,
+			level: model.EvUnit,
+			text:  "reconnects within five seconds",
+			ev:    valid,
+		},
+		{
+			name:  "a verb inside a longer word is not a verb action",
+			state: model.CritPassed,
+			level: model.EvUnit,
+			text:  "reinstalls nothing",
+			ev:    valid,
+		},
+		{
+			name:  "integration with verb text is silent",
+			state: model.CritPassed,
+			level: model.EvIntegration,
+			text:  "the binary runs the migration",
+			ev:    valid,
+		},
+		{
+			name:  "unit on an unproven criterion is silent",
+			state: model.CritNotRun,
+			level: model.EvUnit,
+			text:  "the binary launches the daemon",
+		},
+		{
+			name:  "writes is not a verb action",
+			state: model.CritPassed,
+			level: model.EvUnit,
+			text:  "writes nothing to the file",
+			ev:    valid,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			items := evidenceItems(model.Criterion{ID: "R14.1", Text: tc.text, State: tc.state,
+				EvidenceLevel: tc.level, Evidence: tc.ev})
+			got := CheckEvidence(items, read)
+			if len(got) != len(tc.want) {
+				t.Fatalf("findings = %+v, want %+v", got, tc.want)
+			}
+			for i, f := range got {
+				w := tc.want[i]
+				if f.Code != w.Code || f.Severity != w.Severity || f.Ref != w.Ref || f.Field != w.Field {
+					t.Errorf("finding[%d] = %+v, want code=%s severity=%s ref=%s field=%s", i, f, w.Code, w.Severity, w.Ref, w.Field)
+				}
+				if f.Message != w.Message || f.Fix != w.Fix {
+					t.Errorf("finding[%d] = %q / %q, want %q / %q", i, f.Message, f.Fix, w.Message, w.Fix)
+				}
+			}
+		})
+	}
+}
+
+func TestCheckEvidenceLevelReadsNoFile(t *testing.T) {
+	// A level finding must not depend on the reader: an unreadable citation
+	// still reports the declared-level problem (and resolution separately).
+	items := evidenceItems(model.Criterion{ID: "R14.1", Text: "runs", State: model.CritPassed,
+		EvidenceLevel: model.EvNone, Evidence: `"gone" -- missing.go:1`})
+	got := CheckEvidence(items, memReader(nil))
+	codes := make([]string, 0, len(got))
+	for _, f := range got {
+		codes = append(codes, f.Code)
+	}
+	if len(got) != 2 || codes[0] != "evidence_unresolved" || codes[1] != "evidence_level_none" {
+		t.Fatalf("findings = %+v, want the unresolved error and the level error", got)
+	}
+}
