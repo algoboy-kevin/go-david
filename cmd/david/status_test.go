@@ -345,7 +345,7 @@ func ioDiscard() *bytes.Buffer { return &bytes.Buffer{} }
 func TestStatusWarnsWhenBehindUpstream(t *testing.T) {
 	dir := newStatusWorkspace(t)
 	remote := t.TempDir()
-	gitIn(t, remote, "init", "-q", "--bare")
+	gitIn(t, remote, "init", "-q", "--bare", "-b", "main")
 	gitIn(t, dir, "init", "-q")
 	gitIn(t, dir, "add", ".")
 	gitIn(t, dir, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init")
@@ -355,6 +355,7 @@ func TestStatusWarnsWhenBehindUpstream(t *testing.T) {
 
 	clone := t.TempDir()
 	gitIn(t, clone, "clone", "-q", remote, ".")
+	gitIn(t, clone, "checkout", "-q", "-B", "main", "origin/main")
 	writeTestFile(t, filepath.Join(clone, "advance.txt"), "x\n")
 	gitIn(t, clone, "add", ".")
 	gitIn(t, clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "advance")
