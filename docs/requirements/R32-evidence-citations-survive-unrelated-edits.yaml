@@ -1,0 +1,41 @@
+id: R32
+title: "Evidence citations survive unrelated edits"
+statement: "When a cited quote moves but still occurs once in its file, `check` shall name the line where it now occurs, and `evidence rebase` shall move a citation only when asked."
+rationale: "Adding an unrelated import shifts every cited line and turns check red; the user needs the new line proposed, not a silent rewrite."
+priority: should
+phase: "v1.1.0"
+state: draft
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R32.1
+    text: "check names the current line when the exact quote moved and occurs exactly once"
+    state: not_run
+    evidence_level: none
+  - id: R32.2
+    text: "evidence rebase REF --to FILE:LINE moves that one citation"
+    state: not_run
+    evidence_level: none
+  - id: R32.3
+    text: "evidence rebase --all --dry-run reports every unique move and writes nothing"
+    state: not_run
+    evidence_level: none
+body: |
+  ## Statement
+
+  `check` stays read-only: when a quote is not at its cited line and the exact trimmed
+  quote occurs once elsewhere in that file, the finding names the new line. `david
+  evidence rebase REF [--to FILE:LINE] [--all] [--dry-run] [--json]` performs the move
+  on request. Zero or multiple matches are refused with the count.
+
+  ## Rationale
+
+  Line-based evidence is the contract, so movement is legitimate; silent churn is not.
+  Proposing the new line fixes the common case, and an explicit rebase keeps the write
+  reviewable. Symbol anchors would change the evidence model and are not part of this.
+
+  ## Acceptance
+
+  Insert a line above a cited quote: `check` reports the new line. `evidence rebase`
+  with `--to` moves it; without a unique match it refuses; `--dry-run` writes nothing.

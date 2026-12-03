@@ -1,0 +1,39 @@
+id: R31
+title: "Pass a criterion with evidence in one verb"
+statement: "When `pass` runs with a criterion, a quoted line and its location, `david` shall write that criterion's state, evidence and evidence level in the canonical form, and shall refuse evidence that does not resolve."
+rationale: "Passing a criterion is the most frequent state change in the workflow, and hand-editing the YAML scalar is where users get the quoting wrong."
+priority: should
+phase: "v1.1.0"
+state: draft
+features: []
+needs: []
+blocked: false
+criteria:
+  - id: R31.1
+    text: "pass writes state passed, the evidence and the level; --json and --dry-run report without a partial write"
+    state: not_run
+    evidence_level: none
+  - id: R31.2
+    text: "pass refuses evidence that is not at the cited path:line and writes nothing"
+    state: not_run
+    evidence_level: none
+  - id: R31.3
+    text: "pass refuses an unknown criterion and a level outside the enumeration"
+    state: not_run
+    evidence_level: none
+body: |
+  ## Statement
+
+  `david pass R14.1 --evidence "<exact line>" --path internal/x_test.go:42 [--level unit] [--json] [--dry-run]`
+  writes the criterion in the same form `check` accepts. `set` stays item-state only.
+
+  ## Rationale
+
+  The canonical evidence value is a YAML scalar containing a double-quoted line. A user
+  who writes it by hand produces free text and a red `check`. One verb for the one
+  operation that changes most often removes that trap.
+
+  ## Acceptance
+
+  A scratch workspace: `pass` writes the criterion, `check` is clean, a wrong line is
+  refused with no file change, and `--dry-run` leaves the file byte-identical.
