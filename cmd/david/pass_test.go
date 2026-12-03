@@ -370,3 +370,23 @@ func TestPassThroughTheBuiltBinary(t *testing.T) {
 		}
 	}
 }
+
+// TestRunPassTrimsEvidenceWhitespace is the review fix: a line copied with its
+// leading indentation is accepted and written trimmed, the same comparison
+// check uses. Refusing it would make the natural copy-paste fail.
+func TestRunPassTrimsEvidenceWhitespace(t *testing.T) {
+	dir := newPassWorkspace(t)
+	t.Chdir(dir)
+	var out, errb bytes.Buffer
+	args := []string{"pass", "R14.1", "--evidence", "\t  " + passProofLine + "  ", "--path", "internal/x_test.go:42"}
+	if code := run(args, &out, &errb); code != exitOK {
+		t.Fatalf("pass with indented evidence = %d, want %d (stderr %q)", code, exitOK, errb.String())
+	}
+	data, err := os.ReadFile(passRequirementPath(t, dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `evidence: '"if got != want {" -- internal/x_test.go:42'`) {
+		t.Fatalf("evidence was not written trimmed:\n%s", data)
+	}
+}

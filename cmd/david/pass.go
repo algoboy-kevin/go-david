@@ -46,7 +46,8 @@ func newPassCmd() *cobra.Command {
 		Short: "record a criterion's evidence and mark it passed",
 		Long: "pass writes one criterion's state, evidence and evidence level in its requirement file, and no other byte. " +
 			"The evidence is the exact line the proof is, quoted, followed by the file and line it lives at in the working tree; " +
-			"pass refuses and writes nothing when that line is not there. --level defaults to unit. " +
+			"pass refuses and writes nothing when that line is not there. Leading and trailing whitespace in --evidence is ignored, " +
+			"the same trimmed comparison check uses. --level defaults to unit. " +
 			"A requirement's own state is not a criterion state: pass takes a criterion such as R14.1, and set edits item states.",
 		Example: "  david pass R14.1 --evidence \"if err := c.reconnect(ctx); err != nil {\" --path internal/net/reconnect_test.go:42\n" +
 			"  david pass R14.1 --evidence \"ok\" --path internal/proof_test.go:7 --level integration --json\n" +
@@ -89,8 +90,8 @@ func runPassBody(fl *passFlags, positional []string, stdout, stderr io.Writer) i
 		return reportPassRefusal(stdout, stderr, *fl.showJSON, criterionRef, r)
 	}
 
-	quote := *fl.evidence
-	if strings.TrimSpace(quote) == "" {
+	quote := strings.TrimSpace(*fl.evidence)
+	if quote == "" {
 		fmt.Fprintf(stderr, "david pass: --evidence is required\nfix: pass the exact line the proof is, for example --evidence \"if got != want {\"\n")
 		return exitUsage
 	}
