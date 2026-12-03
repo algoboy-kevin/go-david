@@ -105,9 +105,47 @@ func checkEvidenceCriterion(c model.Criterion, read LineReader, out *[]workspace
 		return
 	}
 	if !lineMatches(ref, read) {
+		if line, count := UniqueQuoteLine(ref, read); count == 1 {
+			// Propose, never write: check is a read verb (card ruling). The
+			// moved line is named in the fix so the user can copy it.
+			fix += fmt.Sprintf("; same quote is now at %s:%d", ref.Path, line)
+		}
 		addFinding(out, codeEvidenceUnresolved, workspace.SevError, c.ID, "evidence",
 			fmt.Sprintf(`%s evidence does not resolve: %q is not at %s:%d`, c.ID, ref.Quote, ref.Path, ref.Line), fix)
 	}
+}
+
+// QuoteLines returns every 1-based line number in body whose trimmed text is
+// exactly quote. It is the one definition of "the quote occurs at line N", so
+// check's proposal and evidence rebase cannot disagree about where a moved
+// quote sits.
+func QuoteLines(body []byte, quote string) []int {
+	var out []int
+	for i, line := range strings.Split(string(body), "\n") {
+		if strings.TrimSpace(line) == quote {
+			out = append(out, i+1)
+		}
+	}
+	return out
+}
+
+// UniqueQuoteLine resolves ref's quote inside ref's file and reports the one
+// line that holds it, with count saying how many lines do. A caller acts on
+// the line only when count is exactly 1; zero and several are both refusals
+// that must name the count.
+func UniqueQuoteLine(ref EvidenceRef, read LineReader) (line, count int) {
+	if read == nil {
+		return 0, 0
+	}
+	body, ok := read(ref.Path)
+	if !ok {
+		return 0, 0
+	}
+	lines := QuoteLines(body, ref.Quote)
+	if len(lines) == 1 {
+		return lines[0], 1
+	}
+	return 0, len(lines)
 }
 
 // lineMatches reads one file and compares its exact cited line, trimmed, with
