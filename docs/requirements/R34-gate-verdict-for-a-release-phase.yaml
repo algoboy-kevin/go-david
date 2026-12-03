@@ -4,7 +4,7 @@ statement: "When `gate` runs for a phase, `david` shall exit 0 only when that ph
 rationale: "CI checks code, not acceptance; without a verdict verb every consumer writes a wrapper that parses david's text output and drifts from the model."
 priority: must
 phase: "v1.2.0"
-state: draft
+state: done
 features: ["F1"]
 needs: []
 blocked: false

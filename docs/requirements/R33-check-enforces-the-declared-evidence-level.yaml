@@ -4,7 +4,7 @@ statement: "`check` shall reject a passed or waived criterion that declares evid
 rationale: "A passed criterion with no declared evidence strength, or a criterion that claims a CLI verb runs while its proof is an injected unit test, is a claim the product model can see and should not pass silently."
 priority: should
 phase: "v1.1.0"
-state: draft
+state: done
 features: []
 needs: []
 blocked: false

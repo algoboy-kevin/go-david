@@ -4,7 +4,7 @@ statement: "When a cited quote moves but still occurs once in its file, `check` 
 rationale: "Adding an unrelated import shifts every cited line and turns check red; the user needs the new line proposed, not a silent rewrite."
 priority: should
 phase: "v1.1.0"
-state: draft
+state: done
 features: []
 needs: []
 blocked: false

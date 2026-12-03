@@ -2,7 +2,7 @@
 id: F1
 title: "CI acceptance gate: one verdict per phase"
 layer: "cli"
-state: planned
+state: shipped
 needs: []
 optional_needs: []
 specs: ["S1"]

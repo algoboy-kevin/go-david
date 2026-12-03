@@ -4,7 +4,7 @@ statement: "When `sync --cards` receives the bare array that `hermes kanban list
 rationale: "The common caller is a shell pipe from the board; requiring a jq or Python transform is friction that hides mistakes, and a gate flag makes the same call usable in CI."
 priority: should
 phase: "v1.2.0"
-state: draft
+state: done
 features: ["F1"]
 needs: []
 blocked: false
