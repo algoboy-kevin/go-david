@@ -5,6 +5,7 @@
 package validate
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"path"
@@ -61,6 +62,39 @@ func KindFor(p string) (schema.Kind, bool) {
 	return "", false
 }
 
+// markdownKind reports whether a kind's files use YAML front matter and a
+// Markdown body. Requirements and the PRD are whole-file YAML/Markdown and are
+// not front-matter items.
+func markdownKind(k schema.Kind) bool {
+	switch k {
+	case schema.KindFeature, schema.KindSpec, schema.KindReview, schema.KindDocument:
+		return true
+	}
+	return false
+}
+
+// unterminatedFrontMatter reports a file that opens a front-matter block with
+// an exact --- line and never closes it with another. The body of such a file
+// is swallowed by the YAML front matter, which is why the typed decode sees a
+// valid document and set refuses to edit it.
+func unterminatedFrontMatter(data []byte) bool {
+	data = bytes.TrimPrefix(data, []byte{0xEF, 0xBB, 0xBF})
+	first, rest, ok := bytes.Cut(data, []byte("\n"))
+	if !ok || strings.TrimSuffix(string(first), "\r") != "---" {
+		return false
+	}
+	for {
+		line, tail, hasNext := bytes.Cut(rest, []byte("\n"))
+		if strings.TrimSuffix(string(line), "\r") == "---" {
+			return false
+		}
+		if !hasNext {
+			return true
+		}
+		rest = tail
+	}
+}
+
 // Validate checks one file against its kind's schema rules and returns every
 // problem, sorted by field then message. It never stops at the first.
 //
@@ -83,6 +117,17 @@ func Validate(f File) Result {
 		res.Problems.Add(f.Path, "", fmt.Sprintf("schema %s is unreadable: %v", schema.Name(kind), err),
 			"reinstall david: the schema ships inside the binary")
 		return res
+	}
+
+	// A Markdown item that opens a front-matter block and never closes it
+	// decodes as valid YAML — the body becomes part of the front matter — so
+	// the schema pass cannot see the defect. set refuses to edit the file, and
+	// this is the normal gate that must report it first. Requirements are
+	// whole-file YAML and may legally start with a --- document marker, so
+	// they are excluded.
+	if markdownKind(kind) && unterminatedFrontMatter(f.Data) {
+		res.Problems.Add(f.Path, "front matter", "no closing --- line",
+			"close the front matter with a line that is exactly ---")
 	}
 
 	// The typed decode is what names an unknown key, a duplicate key, a tab and
