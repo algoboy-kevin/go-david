@@ -149,8 +149,11 @@ criteria:
   - id: R1.1
     text: reconnects within 5 s of a drop
     state: passed
-    evidence: 'if r.attempts < 3 { -- internal/feed/reconnect_test.go:48'
+    evidence_level: unit
+    evidence: '"if r.attempts < 3 {" -- internal/feed/reconnect_test.go:48'
 ```
+
+The evidence value is a YAML scalar that contains the double-quoted line, so single-quote the scalar (the JSON-escaped double-quoted form works too). A bare `if ...` value is free text: `david check` rejects it.
 
 Now run the loop. This is the whole product:
 

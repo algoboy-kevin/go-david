@@ -21,7 +21,19 @@ under the docs root are the truth; read `.david/config.yaml` first.
 
 Acceptance criteria live inside their requirement's file as `R14.1`, `R14.2`:
 never one file per criterion. A `passed` criterion needs evidence in the form
-`"<quoted line>" -- <path>:<line>`.
+`"<quoted line>" -- <path>:<line>`. The value is a YAML scalar that contains
+those double quotes, so single-quote the scalar:
+
+```yaml
+criteria:
+  - id: R14.1
+    text: reconnects within 5 s of a drop
+    state: passed
+    evidence_level: unit
+    evidence: '"if r.attempts < 3 {" -- internal/feed/reconnect_test.go:48'
+```
+
+`david check` resolves the quoted text at that line, trimmed and case-sensitive.
 
 ## Templates
 
