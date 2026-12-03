@@ -56,3 +56,19 @@ func TestRunSyncReadsCardsFromStdin(t *testing.T) {
 		t.Errorf("stderr = %q, want a fix line", errb.String())
 	}
 }
+
+// TestSyncHelpDocumentsCardsSchema pins the discoverability fix (GD-53): the
+// help must carry the input shape, the parsed line and the active-status rule,
+// so a user never has to guess the JSON from a probe.
+func TestSyncHelpDocumentsCardsSchema(t *testing.T) {
+	var out, errb bytes.Buffer
+	if code := runSync([]string{"--help"}, &out, &errb, nil); code != exitOK {
+		t.Fatalf("sync --help = %d (stderr %q)", code, errb.String())
+	}
+	help := out.String()
+	for _, want := range []string{`"schema":1`, `"cards"`, "product: R8", "active_card_statuses"} {
+		if !strings.Contains(help, want) {
+			t.Errorf("help does not mention %q:\n%s", want, help)
+		}
+	}
+}
