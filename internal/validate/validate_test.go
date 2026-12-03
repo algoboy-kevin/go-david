@@ -305,3 +305,42 @@ func TestGolden(t *testing.T) {
 		}
 	}
 }
+
+// TestValidateUnterminatedFrontMatter proves a Markdown item whose front matter
+// never closes is reported by the normal gate, not silently accepted while set
+// refuses to edit it.
+func TestValidateUnterminatedFrontMatter(t *testing.T) {
+	const path = "docs/features/F2-unterminated.md"
+	const body = `---
+id: F2
+title: "Unterminated"
+layer: ""
+state: planned
+needs: []
+optional_needs: []
+specs: []
+requirements: []
+paths: []
+blocked: false
+body: |
+  ## Outcome
+
+  What this feature delivers.
+`
+	res := validate.Validate(validate.File{Path: path, Data: []byte(body)})
+	if len(res.Problems) != 1 {
+		t.Fatalf("Validate(unterminated) = %d problems, want 1: %v", len(res.Problems), res.Problems)
+	}
+	p := res.Problems[0]
+	if p.Field != "front matter" || !strings.Contains(p.Message, "no closing --- line") {
+		t.Fatalf("problem = %+v, want front matter / no closing --- line", p)
+	}
+	if p.Fix == "" {
+		t.Fatalf("problem %+v has no fix", p)
+	}
+
+	closed := body + "---\n"
+	if got := validate.Validate(validate.File{Path: path, Data: []byte(closed)}); len(got.Problems) != 0 {
+		t.Fatalf("Validate(closed) = %d problems, want none: %v", len(got.Problems), got.Problems)
+	}
+}

@@ -37,7 +37,13 @@ func newSyncCmd() *cobra.Command {
 			"active_card_statuses mapping and prints what each card implies, the\n" +
 			"proposed state moves and the reconcile block. It writes nothing: a\n" +
 			"card can move an item towards in_progress or a done candidate only,\n" +
-			"and verified always stays a check gate.",
+			"and verified always stays a check gate.\n\n" +
+			"The input shape is:\n" +
+			"  {\"schema\":1,\"cards\":[{\"id\":\"GD-1\",\"status\":\"ready\",\"body\":\"product: R8\"}]}\n" +
+			"Only the `product:` line in a card body is parsed (bare F#/R# ids, space\n" +
+			"separated). Which status counts as active comes from\n" +
+			"active_card_statuses in .david/config.yaml; unknown top-level keys are\n" +
+			"rejected, extra keys on a card are ignored.",
 		Example: "  david sync --cards cards.json\n" +
 			"  david sync --cards - --json",
 		SilenceErrors: true,

@@ -211,11 +211,17 @@ func checkSpecs(items output.Items, out *[]workspace.Finding) {
 				break
 			}
 			for _, ref := range s.Requirements {
-				if requirementState(items, ref) == model.ReqApproved {
+				// A requirement that reached in_progress or done was approved
+				// first. Requiring the exact state made an approved spec
+				// invalidate the moment its requirement advanced, which
+				// deadlocked the documented next -> set sequence: next said
+				// "implement" while set refused in_progress (GD-50).
+				switch requirementState(items, ref) {
+				case model.ReqApproved, model.ReqInProgress, model.ReqDone:
 					continue
 				}
 				stateUnmet(out, s.ID, "requirements",
-					fmt.Sprintf("approved requires a linked requirement at approved; %s is not approved", ref),
+					fmt.Sprintf("approved requires a linked requirement at approved or later; %s is %s", ref, requirementState(items, ref)),
 					fmt.Sprintf("set %s to approved, or set %s back to draft", ref, s.ID))
 			}
 		case model.SpecVerified:

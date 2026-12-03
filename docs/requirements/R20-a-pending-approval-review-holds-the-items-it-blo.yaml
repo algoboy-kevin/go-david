@@ -17,7 +17,7 @@ criteria:
   - id: R20.2
     text: "check reports an error for a blocked item that is in_progress or beyond"
     state: passed
-    evidence: "\"{\"pending approval review blocks in_progress requirement\", func() output.Items {\" -- internal/gates/gates_test.go:368"
+    evidence: "\"{\"pending approval review blocks in_progress requirement\", func() output.Items {\" -- internal/gates/gates_test.go:381"
     evidence_level: unit
 body: |
   ## Statement

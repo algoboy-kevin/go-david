@@ -113,8 +113,10 @@ func runDoctorBody(fl *doctorFlags, positional []string, stdout, stderr io.Write
 		agents = path.Join(ws.Root, agents)
 	}
 	state := block.StateAbsent
-	if data, err := src.Read(agents); err == nil {
-		state, _ = block.Locate(data)
+	if ws.Config.AgentsMD != "none" {
+		if data, err := src.Read(agents); err == nil {
+			state, _ = block.Locate(data)
+		}
 	}
 
 	hasRemote := remote != nil && remote(".")

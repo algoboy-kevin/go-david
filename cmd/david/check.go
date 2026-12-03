@@ -308,6 +308,12 @@ const maxAgentDiffLines = 10
 // does no I/O. An absent file and a file with no marker pair are both `absent`
 // to block.Locate and both report the missing warning.
 func checkAgentsBlock(read gates.LineReader, cfg model.Config) []workspace.Finding {
+	if cfg.AgentsMD == "none" {
+		// The workspace recorded that the managed block is deliberately
+		// absent (init --no-agents-md). A warning here would make --strict
+		// impossible to pass forever (GD-52).
+		return nil
+	}
 	name := cfg.AgentsMD
 	if name == "" {
 		name = defaultAgentsName
