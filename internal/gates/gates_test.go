@@ -265,6 +265,19 @@ func TestCheckTable(t *testing.T) {
 			it.Specs[0].State = model.SpecApproved
 			return it
 		}, []wantFinding{st("S4", "requirements")}},
+		{"S approved requirement in_progress", func() output.Items {
+			it := baseItems()
+			it.Specs[0].State = model.SpecApproved
+			it.Requirements[0].State = model.ReqInProgress
+			return it
+		}, nil},
+		{"S approved requirement done", func() output.Items {
+			it := baseItems()
+			it.Specs[0].State = model.SpecApproved
+			it.Requirements[0].State = model.ReqDone
+			it.Requirements[0].Criteria[0] = criterion("R14.1", model.CritPassed, goodEvidence)
+			return it
+		}, nil},
 		{"S verified satisfied", func() output.Items {
 			it := baseItems()
 			it.Specs[0].State = model.SpecVerified

@@ -8,6 +8,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Nothing yet.
 
+## [1.1.0] - 2026-12-03
+
+The evidence workflow release: recording a criterion, moving a citation and checking the declared level are now first-class operations. It also carries the gate-consistency fixes planned as v1.0.1 (never tagged); `development` held them unreleased until this cut.
+
+### Added
+
+- `pass REF --evidence LINE --path FILE:LINE [--level] [--json] [--dry-run]`: writes a criterion's state, evidence and level in the canonical form, and refuses a quote that does not resolve at that line (GD-55, #71).
+- `evidence rebase REF [--to FILE:LINE] [--all] [--dry-run] [--json]`: moves a citation only when asked; `check` now names the line a moved quote occupies (GD-56, #72).
+- `check` reports `evidence_level_none` as an error for a passed or waived criterion that declares `none`, and `evidence_level_low` as a warning for a passed verb-facing criterion proven at `unit` (GD-57, #73).
+
+### Fixed
+
+- `validate` reports a Markdown item whose front matter has no closing `---`, instead of passing it while `set` refuses it (GD-49, #64).
+- An approved spec no longer blocks its requirement from `in_progress`; `next` and `set` agree (GD-50, #65).
+- `status` warns when HEAD is behind its upstream and names the revision its counts describe (GD-51, #66).
+- `agents_md: none` records a deliberately absent managed block, so `check --strict` can pass (GD-52, #67).
+- `sync --help` documents the cards JSON schema and the `product:` line (GD-53, #68).
+- README and the items guide show the evidence scalar `check` actually accepts (GD-54, #69).
+
+### Changed
+
+- A spec at `approved` accepts a linked requirement at `approved`, `in_progress` or `done`; PRD §6 and §7 now say "at approved or later" (GD-50).
+- `pass` trims leading and trailing whitespace from `--evidence`, the same comparison `check` uses (GD-55).
+- `evidence_level_low` is scoped to passed or waived criteria, and `writes` is out of the verb lexicon (GD-57).
+
+### Known limitations
+
+- The measured acceptance deferred from 1.0.0 (PRD §15: unhinted discovery, unbriefed navigation, ask-instead-of-assume, speed) is **still not run**; it moves to 1.2 and remains GD-43.
+- `scan-prd` (PRD D5) is still not shipped.
+- The evidence-level warning cannot see that a unit test injects a runner; it sees text and level only.
+
 ## [1.0.0] - 2026-11-30
 
 The first release. One static binary, no runtime, no network access: the product model is YAML and Markdown in the repository, validated against embedded JSON Schemas.

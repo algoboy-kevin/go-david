@@ -338,3 +338,47 @@ func TestRunStatusExitAdapter(t *testing.T) {
 
 // ioDiscard returns a fresh writer so the adapter test cannot share buffers.
 func ioDiscard() *bytes.Buffer { return &bytes.Buffer{} }
+
+// TestStatusWarnsWhenBehindUpstream proves the dashboard names the revision it
+// describes and warns when HEAD is behind its upstream (GD-51). The notice is
+// stderr-only: the dashboard text and the JSON document stay unchanged.
+func TestStatusWarnsWhenBehindUpstream(t *testing.T) {
+	dir := newStatusWorkspace(t)
+	remote := t.TempDir()
+	gitIn(t, remote, "init", "-q", "--bare", "-b", "main")
+	gitIn(t, dir, "init", "-q")
+	gitIn(t, dir, "add", ".")
+	gitIn(t, dir, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init")
+	gitIn(t, dir, "branch", "-M", "main")
+	gitIn(t, dir, "remote", "add", "origin", remote)
+	gitIn(t, dir, "push", "-q", "-u", "origin", "main")
+
+	clone := t.TempDir()
+	gitIn(t, clone, "clone", "-q", remote, ".")
+	gitIn(t, clone, "checkout", "-q", "-B", "main", "origin/main")
+	writeTestFile(t, filepath.Join(clone, "advance.txt"), "x\n")
+	gitIn(t, clone, "add", ".")
+	gitIn(t, clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "advance")
+	gitIn(t, clone, "push", "-q", "origin", "HEAD:main")
+	gitIn(t, dir, "fetch", "-q", "origin")
+
+	code, stdout, stderr := runVerb(t, dir, "status")
+	if code != exitOK {
+		t.Fatalf("status exit = %d, want 0 (stderr %q)", code, stderr)
+	}
+	if !strings.Contains(stderr, "is 1 behind origin/main; counts reflect") {
+		t.Fatalf("stderr = %q, want the behind-upstream notice", stderr)
+	}
+	if strings.Contains(stdout, "behind origin/main") {
+		t.Fatalf("stdout carries the notice; it must stay on stderr: %q", stdout)
+	}
+
+	code, stdout, _ = runVerb(t, dir, "status", "--json")
+	if code != exitOK {
+		t.Fatalf("status --json exit = %d, want 0", code)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal([]byte(stdout), &doc); err != nil {
+		t.Fatalf("status --json stdout is not JSON: %v\n%s", err, stdout)
+	}
+}

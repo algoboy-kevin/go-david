@@ -29,6 +29,7 @@ const wantUsage = "david - manage a project's product documents as files\n" +
 	"  check       check references, duplicate IDs and dependency cycles\n" +
 	"  completion  Generate the autocompletion script for the specified shell\n" +
 	"  doctor      report workspace health and unmanaged Markdown (read-only)\n" +
+	"  evidence    manage evidence citations (rebase a moved quote)\n" +
 	"  graph       print the feature dependency graph\n" +
 	"  help        Help about any command\n" +
 	"  hook        manage the optional pre-commit hook\n" +
@@ -36,6 +37,7 @@ const wantUsage = "david - manage a project's product documents as files\n" +
 	"  list        print one line per item\n" +
 	"  new         scaffold one item with the next free ID\n" +
 	"  next        print the next action, why, which files to read and the fixed steps\n" +
+	"  pass        record a criterion's evidence and mark it passed\n" +
 	"  review      print pending reviews or one review's detail\n" +
 	"  set         change one item's state in place, after the state gate passes\n" +
 	"  show        print one item's detail or body\n" +

@@ -303,6 +303,14 @@ func TestRunInitNoAgentsMDAccepted(t *testing.T) {
 			t.Errorf("--no-agents-md must not write %s (got %v)", rel, err)
 		}
 	}
+	// The opt-out is recorded so check does not warn forever (GD-52).
+	cfg, err := os.ReadFile(filepath.Join(dir, ".david", "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(cfg), `agents_md: "none"`) {
+		t.Errorf("config does not record agents_md: none:\n%s", cfg)
+	}
 }
 
 // TestInitHelpMentionsNoAgentsMD keeps the flag's deferred meaning visible.
