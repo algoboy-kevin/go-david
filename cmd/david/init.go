@@ -131,12 +131,19 @@ func runInitBody(fl *initFlags, stdout, stderr io.Writer) int {
 	}
 
 	base := filepath.Base(root)
+	// --no-agents-md records the opt-out in the config: check then knows the
+	// missing managed block is intentional instead of warning on every run
+	// (GD-52). The default stays AGENTS.md.
+	agentsMD := defaultAgentsName
+	if *fl.noAgentsMD {
+		agentsMD = "none"
+	}
 	cfg := template.SkeletonConfig{
 		Slug:          ids.Slug(base),
 		Name:          initTitleCase(strings.ReplaceAll(base, "-", " ")),
 		DocsRoot:      docsRoot,
 		ReleaseBranch: "main",
-		AgentsMD:      "AGENTS.md",
+		AgentsMD:      agentsMD,
 		Gates:         gates,
 		Statuses:      map[string]string{"todo": "active", "in_progress": "active"},
 		Phases:        nil,

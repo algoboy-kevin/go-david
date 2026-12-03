@@ -52,7 +52,7 @@ func initAgentsMDName(root string) (name, note string) {
 	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(workspace.ConfigPath)))
 	if err == nil {
 		cfg, probs := workspace.LoadConfig(data)
-		if len(probs) == 0 && cfg.AgentsMD != "" {
+		if len(probs) == 0 && cfg.AgentsMD != "" && cfg.AgentsMD != "none" {
 			if clean := filepath.Clean(cfg.AgentsMD); clean == cfg.AgentsMD &&
 				!filepath.IsAbs(clean) && !strings.ContainsRune(clean, filepath.Separator) &&
 				clean != "." && clean != ".." {
