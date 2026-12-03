@@ -465,3 +465,18 @@ func TestRunSetIsReachable(t *testing.T) {
 		t.Errorf("set is not registered on the root: %q", errb.String())
 	}
 }
+
+// TestRunSetApprovedSpecAllowsRequirementToAdvance is the GD-50 regression: an
+// approved spec must not freeze its requirement at approved. Before the fix,
+// set R14 approved succeeded but set R14 in_progress was refused by S4's own
+// approved gate, so next's "implement" action could never be executed.
+func TestRunSetApprovedSpecAllowsRequirementToAdvance(t *testing.T) {
+	root := writeWorkspace(t)
+	if code, _, stderr := runVerb(t, root, "set", "R14", "state=approved"); code != exitOK {
+		t.Fatalf("set R14 approved = %d, want 0 (stderr %q)", code, stderr)
+	}
+	code, stdout, stderr := runVerb(t, root, "set", "R14", "state=in_progress")
+	if code != exitOK {
+		t.Fatalf("set R14 in_progress = %d, want 0 (stderr %q, stdout %q)", code, stderr, stdout)
+	}
+}
