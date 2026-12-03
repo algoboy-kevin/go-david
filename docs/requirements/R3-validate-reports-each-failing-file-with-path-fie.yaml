@@ -17,7 +17,7 @@ criteria:
   - id: R3.2
     text: "exit non-zero on failure"
     state: passed
-    evidence: "\"func TestRunValidateExitCodes(t *testing.T) {\" -- cmd/david/validate_test.go:68"
+    evidence: '"func TestRunValidateExitCodes(t *testing.T) {" -- cmd/david/validate_test.go:69'
     evidence_level: unit
 body: |
   ## Statement

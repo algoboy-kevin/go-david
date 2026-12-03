@@ -11,14 +11,14 @@ blocked: false
 criteria:
   - id: R25.1
     text: "check supports --format github annotations"
-    state: not_run
-    evidence: ""
+    state: passed
+    evidence: '"func TestCheckDiffGitHubFormatGolden(t *testing.T) {" -- cmd/david/check_diff_test.go:151'
     evidence_level: unit
   - id: R25.2
     text: "validate supports --format github annotations"
-    state: not_run
-    evidence: ""
-    evidence_level: none
+    state: passed
+    evidence: '"func TestRunValidateGitHubFormat(t *testing.T) {" -- cmd/david/validate_test.go:110'
+    evidence_level: unit
 body: |
   ## Statement
 
