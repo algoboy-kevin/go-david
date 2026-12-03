@@ -25,7 +25,7 @@ const repoRoot = "../.."
 
 // writeVerbs are the commands that may write; the no-moving-parts test does not
 // run them. Every other command the binary advertises must have a case below.
-var writeVerbs = map[string]bool{"init": true, "new": true, "set": true, "hook": true}
+var writeVerbs = map[string]bool{"init": true, "new": true, "set": true, "hook": true, "pass": true}
 
 // cases maps a read verb to the argv variants the no-moving-parts test runs.
 // The verb set itself comes from the built binary's cobra help, so a verb

@@ -21,7 +21,7 @@ import (
 // WRITE (init, new, hook), plus cobra's own help and completion. A new command
 // must be classified here or the enumeration test fails — that is the point.
 var nonReadVerbs = map[string]bool{
-	"init": true, "new": true, "hook": true, "set": true, "help": true, "completion": true,
+	"init": true, "new": true, "hook": true, "set": true, "pass": true, "help": true, "completion": true,
 }
 
 // contractRoot is captured before any t.Chdir: runContract changes the process
