@@ -93,3 +93,55 @@ jobs:
       # to make the difference visible, and to fail loudly if it does.
       - name: golden suites
         run: go test -p 2 -count=1 ./cmd/david/ -run 'Golden|TestRun' -v
+
+  # The acceptance verdict runs only on the one PR that may ship: a wave branch
+  # into development. A card PR into a wave branch keeps the code gates and gets
+  # no verdict, because those cards are supposed to be incomplete until the wave
+  # is whole. A non-wave PR into development fails here on purpose: only a wave
+  # PR may merge into development.
+  acceptance:
+    name: david acceptance gate
+    needs: go
+    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: only a wave PR may merge into development
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          case "$HEAD_REF" in
+            wave/*) ;;
+            *)
+              echo "only a wave PR may merge into development, got $HEAD_REF"
+              exit 1
+              ;;
+          esac
+
+      - name: phase from the wave branch
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          phase="${HEAD_REF##*-v}"
+          if [[ ! "$phase" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "cannot derive a release phase from $HEAD_REF (want wave/N-vX.Y.Z)"
+            exit 1
+          fi
+          echo "phase=v$phase" >> "$GITHUB_ENV"
+
+      # Build the gate from the tree under test, not from the last release: the
+      # PR is also how a change to gate itself gets reviewed.
+      - name: build david from the tree
+        run: go build -o "$RUNNER_TEMP/david" ./cmd/david
+
+      - name: acceptance gate
+        run: '"$RUNNER_TEMP/david" gate --phase "$phase"'

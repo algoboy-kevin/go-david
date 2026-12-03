@@ -54,10 +54,43 @@ type rawCard struct {
 	Body   *string `json:"body"`
 }
 
-// Parse decodes one cards object. Unknown top-level keys are rejected (A9);
-// extra keys on a card are ignored so an adapter can add tracker fields. The
-// returned errors name the field, what is wrong and the fix.
+// Parse decodes one cards document. It accepts both the schema:1 object
+// {"schema":1,"cards":[...]} and the bare array [{"id","status","body"}] that
+// `hermes kanban list --json` emits; the two shapes produce the same Document.
+// Unknown top-level keys are rejected (A9); extra keys on a card are ignored so
+// an adapter can add tracker fields. The returned errors name the field, what
+// is wrong and the fix.
 func Parse(data []byte) (Document, error) {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 {
+		return Document{}, fmt.Errorf("cards JSON: empty input; pass a cards array or a schema 1 object")
+	}
+	if trimmed[0] == '[' {
+		return parseArray(data)
+	}
+	return parseObject(data)
+}
+
+// parseArray decodes the bare array form. It carries no schema field; the
+// version is the one shape both inputs mean, schema 1.
+func parseArray(data []byte) (Document, error) {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	var raws []rawCard
+	if err := dec.Decode(&raws); err != nil {
+		return Document{}, fmt.Errorf("cards JSON: %w", err)
+	}
+	var extra json.RawMessage
+	switch err := dec.Decode(&extra); {
+	case err == nil:
+		return Document{}, fmt.Errorf("cards JSON: more than one JSON value; pass exactly one array")
+	case !errors.Is(err, io.EOF):
+		return Document{}, fmt.Errorf("cards JSON: %w", err)
+	}
+	return buildDocument(1, raws)
+}
+
+// parseObject decodes the schema:1 object form.
+func parseObject(data []byte) (Document, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	var top rawTop
@@ -88,8 +121,13 @@ func Parse(data []byte) (Document, error) {
 	if err := json.Unmarshal(top.Cards, &raws); err != nil {
 		return Document{}, fmt.Errorf("cards: %w", err)
 	}
+	return buildDocument(*top.Schema, raws)
+}
 
-	doc := Document{Schema: *top.Schema, Cards: make([]Card, 0, len(raws))}
+// buildDocument is the one card decoder: both input shapes end here so the
+// per-card rules cannot drift between them.
+func buildDocument(schema int, raws []rawCard) (Document, error) {
+	doc := Document{Schema: schema, Cards: make([]Card, 0, len(raws))}
 	for i, raw := range raws {
 		if raw.ID == nil || strings.TrimSpace(*raw.ID) == "" {
 			return Document{}, fmt.Errorf("cards[%d].id: missing or empty; give the card an id", i)
@@ -404,6 +442,29 @@ func Failure(report Report) (code, message, fix string, ok bool) {
 			code, message, fix = Finding(line)
 			return code, message, fix, true
 		}
+	}
+	return "", "", "", false
+}
+
+// GateUncitedFinding is the one wording for a candidate card that cites no
+// product item. sync --gate and gate --mode dispatch both use it.
+func GateUncitedFinding(cardID string) (code, message, fix string) {
+	return "gate_card_uncited",
+		fmt.Sprintf("candidate card %s cites no product item", cardID),
+		"add a product: line with at least one F# or R# to the card"
+}
+
+// GateFailure returns the first candidate card with no product citation, for
+// `sync --gate`. Unknown citations are already Failure's finding; a caller that
+// wants both checks Failure first. Only active cards are candidates, the same
+// IsActive rule Analyze applies.
+func GateFailure(report Report) (code, message, fix string, ok bool) {
+	for _, card := range report.Cards {
+		if !card.Active || card.Cites {
+			continue
+		}
+		code, message, fix = GateUncitedFinding(card.ID)
+		return code, message, fix, true
 	}
 	return "", "", "", false
 }

@@ -1,0 +1,72 @@
+id: R34
+title: "Gate verdict for a release phase"
+statement: "When `gate` runs for a phase, `david` shall exit 0 only when that phase's criteria are satisfied and shall return one named finding per failed assertion, without writing to the workspace."
+rationale: "CI checks code, not acceptance; without a verdict verb every consumer writes a wrapper that parses david's text output and drifts from the model."
+priority: must
+phase: "v1.2.0"
+state: done
+features: ["F1"]
+needs: []
+blocked: false
+criteria:
+  - id: R34.1
+    text: "merge mode returns 0 only when every criterion of the phase is passed or waived, and names each criterion that is not"
+    state: passed
+    evidence: '"func TestGateMergeNamesNotRunCriterion(t *testing.T) {" -- cmd/david/gate_test.go:95'
+    evidence_level: unit
+  - id: R34.2
+    text: "a phase with no registered requirement, or a requirement with no criteria, is a finding and returns 1"
+    state: passed
+    evidence: '"func TestGateRegistrationFindings(t *testing.T) {" -- cmd/david/gate_test.go:352'
+    evidence_level: unit
+  - id: R34.3
+    text: "dispatch mode requires a registered phase, clean validate and check, and every candidate card citing a known item that has criteria; it does not require criteria to be passed"
+    state: passed
+    evidence: '"func TestGateDispatchCards(t *testing.T) {" -- cmd/david/gate_test.go:176'
+    evidence_level: unit
+  - id: R34.4
+    text: "--json is a schema:1 verdict with one finding per failed assertion and the same exit code as text mode"
+    state: passed
+    evidence: '"func TestGateJSONIsSchemaOne(t *testing.T) {" -- cmd/david/gate_test.go:232'
+    evidence_level: unit
+  - id: R34.5
+    text: "--format github emits one ::error annotation per finding, naming the item file"
+    state: passed
+    evidence: '"func TestGateGitHubAnnotations(t *testing.T) {" -- cmd/david/gate_test.go:274'
+    evidence_level: unit
+  - id: R34.6
+    text: "--no-waived turns a waived criterion into a finding; without it waived is satisfied and counted"
+    state: passed
+    evidence: '"func TestGateWaivedOptOut(t *testing.T) {" -- cmd/david/gate_test.go:123'
+    evidence_level: unit
+body: |
+  ## Statement
+
+  `david gate --phase <version>` answers "is this release accepted?" with a process
+  exit code and named findings. Two modes share one contract:
+
+  - `--mode merge` (default): every requirement whose `phase` equals the argument has
+    at least one criterion, and every criterion is `passed` or `waived`; `validate`
+    reports 0 problems and `check` reports 0 errors (warnings allowed unless
+    `--strict`).
+  - `--mode dispatch --cards <file|->`: the phase has at least one requirement,
+    `validate` and `check` are clean, every candidate card cites a known `F#`/`R#`
+    that has criteria, and every candidate card cites at least one item. Criteria
+    need not be passed yet.
+
+  Exit 0 accepted, 1 not accepted, 2 cannot run. `gate` never writes: it reports,
+  it does not reconcile or set state.
+
+  ## Rationale
+
+  The go-james wrapper (`scripts/david_gate.py`) exists because the model can say a
+  release is not accepted while every code gate is green. Keeping that judgment in a
+  Python wrapper means a second implementation of ref parsing, card filtering and
+  text parsing. One verb makes the same verdict runnable locally and in CI.
+
+  ## Acceptance
+
+  In go-james at the wave tip that has five failed criteria: `david gate --phase
+  1.3.0` exits 1 and names them; after they are fixed with `david pass`, it exits 0.
+  `--phase 9.9.9` exits 1 with a no-requirements finding. `--mode dispatch --cards -`
+  on a board with one uncited card exits 1 naming that card.

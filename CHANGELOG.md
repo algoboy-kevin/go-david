@@ -8,6 +8,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Nothing yet.
 
+## [1.2.0] - 2026-12-03
+
+The acceptance verdict: one command answers whether a release phase is accepted, and the repository's own CI uses it.
+
+### Added
+
+- `gate --phase <version> [--mode merge|dispatch] [--cards <file|->] [--strict] [--no-waived] [--json] [--format text|github]`: exit 0 accepted, 1 findings, 2 cannot run, one finding per failed assertion; merge demands every criterion passed or waived, dispatch demands a registered phase and cited candidate cards (GD-58, #77).
+- `sync --cards` reads the bare array `hermes kanban list --json` emits as well as the schema:1 object, and `--gate` returns 1 when an active candidate card cites no product item (GD-58, #77).
+- CI: `gates.yml` runs `david gate --phase <phase>` for a wave PR into `development` only; a card PR into a wave branch keeps the code gates and gets no verdict (GD-58).
+
+### Fixed
+
+- `validate --format github` prints annotations only; the text footer is gone, matching `check` (R25).
+- R25.1 and R25.2 (`validate`/`check --format github`) are proven; they shipped in v1.0.0 while the store recorded them as v1.1.0 (GD-58).
+- R3.2's citation was rebased to `cmd/david/validate_test.go:69` after the new validate test shifted it (GD-58).
+
+### Changed
+
+- R31–R35 are `done` and F1 `shipped`; the store no longer records shipped work as draft (GD-58).
+
+### Known limitations
+
+- The measured acceptance deferred from 1.0.0 (PRD §15: unhinted discovery, unbriefed navigation, ask-instead-of-assume, speed) is still not run; it moves to 1.3 and remains GD-43.
+- `scan-prd` (PRD D5) is still not shipped.
+- `gate` cannot see that a unit test injects a runner; it sees text and level only.
+
 ## [1.1.0] - 2026-12-03
 
 The evidence workflow release: recording a criterion, moving a citation and checking the declared level are now first-class operations. It also carries the gate-consistency fixes planned as v1.0.1 (never tagged); `development` held them unreleased until this cut.

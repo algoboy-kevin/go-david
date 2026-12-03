@@ -4,7 +4,7 @@ statement: "When `pass` runs with a criterion, a quoted line and its location, `
 rationale: "Passing a criterion is the most frequent state change in the workflow, and hand-editing the YAML scalar is where users get the quoting wrong."
 priority: should
 phase: "v1.1.0"
-state: draft
+state: done
 features: []
 needs: []
 blocked: false
