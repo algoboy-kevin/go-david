@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -101,6 +102,36 @@ func TestRunValidateExitCodes(t *testing.T) {
 	errb.Reset()
 	if code := run([]string{"validate", "--nope"}, &out, &errb); code != exitUsage {
 		t.Errorf("validate --nope = %d, want %d", code, exitUsage)
+	}
+}
+
+// TestRunValidateGitHubFormat pins R25.2: --format github prints one ::error
+// annotation per problem and nothing else, with the findings exit code.
+func TestRunValidateGitHubFormat(t *testing.T) {
+	dir := newTestWorkspace(t)
+	writeTestFile(t, filepath.Join(dir, "docs", "requirements", "R15-bad.yaml"), "id: R15\nstate: finished\n")
+	t.Chdir(dir)
+
+	var out, errb bytes.Buffer
+	if code := run([]string{"validate", "--format", "github"}, &out, &errb); code != exitFindings {
+		t.Fatalf("validate --format github = %d, want %d (stdout %q stderr %q)", code, exitFindings, out.String(), errb.String())
+	}
+	got := out.String()
+	if !bytes.Contains(out.Bytes(), []byte("::error file=docs/requirements/R15-bad.yaml,line=1::")) {
+		t.Errorf("stdout = %q, want an ::error annotation naming the file", got)
+	}
+	for _, unwanted := range []string{"files failed validation"} {
+		if strings.Contains(got, unwanted) {
+			t.Errorf("stdout = %q, want no text footer (%q)", got, unwanted)
+		}
+	}
+	for _, line := range strings.Split(strings.TrimSpace(got), "\n") {
+		if !strings.HasPrefix(line, "::error ") {
+			t.Errorf("stdout line %q is not an annotation", line)
+		}
+	}
+	if errb.Len() != 0 {
+		t.Errorf("stderr = %q, want empty", errb.String())
 	}
 }
 
