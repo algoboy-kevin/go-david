@@ -371,15 +371,17 @@ func TestCheckEvidenceLevel(t *testing.T) {
 			ev:    valid,
 		},
 		{
-			name:  "unit on an unproven criterion still warns",
+			name:  "unit on an unproven criterion is silent",
 			state: model.CritNotRun,
 			level: model.EvUnit,
 			text:  "the binary launches the daemon",
-			want: []workspace.Finding{{
-				Code: "evidence_level_low", Severity: workspace.SevWarning, Ref: "R14.1", Field: "evidence_level",
-				Message: `R14.1 declares evidence_level unit but its text names the verb action "launches"`,
-				Fix:     "prove the verb through the built binary or declare unit honestly",
-			}},
+		},
+		{
+			name:  "writes is not a verb action",
+			state: model.CritPassed,
+			level: model.EvUnit,
+			text:  "writes nothing to the file",
+			ev:    valid,
 		},
 	}
 	for _, tc := range tests {

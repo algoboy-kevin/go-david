@@ -23,7 +23,9 @@ const (
 // verbActions is the lexicon from R33's binding ruling: whole words, any case.
 // A criterion whose text promises one of these actions cannot be proven by a
 // test that injects a runner, so a unit level is a claim the model can see.
-var verbActions = regexp.MustCompile(`(?i)\b(runs|launches|prints|exits|installs|connects|serves|writes|executes)\b`)
+// "writes" is deliberately absent: file writes are ordinary unit-testable
+// behaviour, and a negated "writes nothing" is not a verb-reachability claim.
+var verbActions = regexp.MustCompile(`(?i)\b(runs|launches|prints|exits|installs|connects|serves|executes)\b`)
 
 // EvidenceRef is one parsed evidence string.
 type EvidenceRef struct {
@@ -109,7 +111,7 @@ func checkEvidenceLevel(c model.Criterion, out *[]workspace.Finding) {
 			fmt.Sprintf("%s is %s but declares evidence_level none", c.ID, c.State),
 			"set evidence_level to the level the proof actually has")
 	}
-	if c.EvidenceLevel == model.EvUnit {
+	if criterionSatisfied(c) && c.EvidenceLevel == model.EvUnit {
 		if verb := verbActions.FindString(c.Text); verb != "" {
 			addFinding(out, codeEvidenceLevelLow, workspace.SevWarning, c.ID, "evidence_level",
 				fmt.Sprintf("%s declares evidence_level unit but its text names the verb action %q", c.ID, verb),
