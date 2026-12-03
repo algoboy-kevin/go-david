@@ -160,7 +160,7 @@ func TestGuideOutdated(t *testing.T) {
 func TestGuideEmbeddedHashes(t *testing.T) {
 	// Pin the shipped content: changing a guide must change its stamp.
 	want := map[string]string{
-		"items.md":    "79b4933b931b7863",
+		"items.md":    "2857cf2ac920101a",
 		"reviews.md":  "fdb5440b9544bea9",
 		"workflow.md": "f435dd9bd521d543",
 	}

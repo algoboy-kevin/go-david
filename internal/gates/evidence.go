@@ -97,11 +97,11 @@ func checkEvidenceCriterion(c model.Criterion, read LineReader, out *[]workspace
 	if !ok {
 		if !satisfied {
 			addFinding(out, codeFreeText, workspace.SevWarning, c.ID, "evidence",
-				fmt.Sprintf(`%s evidence is free text, not "text" -- path:line`, c.ID), fix)
+				fmt.Sprintf(`%s evidence is free text; the YAML scalar is '"<line>" -- path:line'`, c.ID), fix)
 			return
 		}
 		addFinding(out, codeEvidenceUnresolved, workspace.SevError, c.ID, "evidence",
-			fmt.Sprintf(`%s evidence does not resolve: %q is not in the quoted form`, c.ID, c.Evidence), fix)
+			fmt.Sprintf(`%s evidence does not resolve: %q is not in the quoted form; the YAML scalar is '"<line>" -- path:line'`, c.ID, c.Evidence), fix)
 		return
 	}
 	if !lineMatches(ref, read) {
