@@ -347,6 +347,40 @@ func TestGateReportsValidateAndCheckFindings(t *testing.T) {
 // TestGateStrictTurnsWarningsIntoFindings covers merge condition 5's --strict
 // half: the missing AGENTS.md block is a warning, so plain gate accepts and
 // --strict does not.
+// TestGateRegistrationFindings covers both registration holes R34.2 names: a
+// requirement with no criteria, and a phase no requirement names.
+func TestGateRegistrationFindings(t *testing.T) {
+	gateWorkspace(t, map[string]string{
+		"R14-empty.yaml": gateRequirement("R14", "v1.2.0", "criteria: []\n"),
+	})
+
+	code, out, errb := runGateForTest(t, "", "--phase", "v1.2.0", "--json")
+	if code != exitFindings {
+		t.Fatalf("gate on a criteria-less requirement = %d, want %d (stdout %q stderr %q)", code, exitFindings, out, errb)
+	}
+	var v gateVerdict
+	if err := json.Unmarshal([]byte(out), &v); err != nil {
+		t.Fatalf("verdict JSON: %v (%s)", err, out)
+	}
+	if len(v.Findings) != 1 || v.Findings[0].Code != "gate_no_criteria" || v.Findings[0].Ref != "R14" {
+		t.Errorf("findings = %+v, want one gate_no_criteria on R14", v.Findings)
+	}
+
+	code, out, errb = runGateForTest(t, "", "--phase", "9.9.9", "--json")
+	if code != exitFindings {
+		t.Fatalf("gate on an unknown phase = %d, want %d (stdout %q stderr %q)", code, exitFindings, out, errb)
+	}
+	if err := json.Unmarshal([]byte(out), &v); err != nil {
+		t.Fatalf("verdict JSON: %v (%s)", err, out)
+	}
+	if len(v.Findings) != 1 || v.Findings[0].Code != "gate_no_requirements" || v.Findings[0].Ref != "9.9.9" {
+		t.Errorf("findings = %+v, want one gate_no_requirements on 9.9.9", v.Findings)
+	}
+}
+
+// TestGateStrictTurnsWarningsIntoFindings covers merge condition 5's --strict
+// half: the missing AGENTS.md block is a warning, so plain gate accepts and
+// --strict does not.
 func TestGateStrictTurnsWarningsIntoFindings(t *testing.T) {
 	gateWorkspace(t, map[string]string{
 		"R14-reconnect.yaml": gateRequirement("R14", "v1.2.0", gateCriteria("R14", "passed")),
