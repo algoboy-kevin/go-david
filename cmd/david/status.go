@@ -4,6 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os/exec"
+	"strconv"
+	"strings"
 
 	"github.com/algoboy-kevin/go-david/internal/status"
 	"github.com/algoboy-kevin/go-david/internal/validate"
@@ -143,6 +146,45 @@ func runStatusBody(fl *statusFlags, positional []string, stdout, stderr io.Write
 		fmt.Fprintf(stdout, "%s\n", b)
 		return exitOK
 	}
+	// The dashboard text and the JSON shape stay stable; the revision notice is
+	// a stderr warning for the human reading the counts.
+	if notice := upstreamNotice(); notice != "" {
+		fmt.Fprintln(stderr, notice)
+	}
 	fmt.Fprint(stdout, status.Text(rep))
 	return exitOK
+}
+
+// upstreamNotice reports which commit the counts describe and whether HEAD is
+// behind its upstream. It is best-effort: no git, no upstream or a detached
+// HEAD returns "" and never changes status's exit code. The line goes to
+// stderr so the dashboard text and --json stay byte-identical.
+func upstreamNotice() string {
+	head, err := gitOutput("rev-parse", "--short", "HEAD")
+	if err != nil || head == "" {
+		return ""
+	}
+	upstream, err := gitOutput("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
+	if err != nil || upstream == "" {
+		return ""
+	}
+	count, err := gitOutput("rev-list", "--count", "HEAD.."+upstream)
+	if err != nil {
+		return ""
+	}
+	behind, err := strconv.Atoi(count)
+	if err != nil || behind == 0 {
+		return ""
+	}
+	return fmt.Sprintf("status: HEAD %s is %d behind %s; counts reflect %s", head, behind, upstream, head)
+}
+
+// gitOutput runs one git query in the current directory. A missing git binary
+// or a non-repository is an error the caller turns into silence.
+func gitOutput(args ...string) (string, error) {
+	out, err := exec.Command("git", append([]string{"-C", "."}, args...)...).Output()
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(out)), nil
 }
