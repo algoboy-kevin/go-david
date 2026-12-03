@@ -183,3 +183,22 @@ func TestCheckAgentsBlockStrict(t *testing.T) {
 		})
 	}
 }
+
+// TestCheckAgentsBlockNoneOptOut proves agents_md: none records a deliberate
+// opt-out: no warning, and --strict can pass in a workspace whose AGENTS.md is
+// hand-written and frozen (GD-52).
+func TestCheckAgentsBlockNoneOptOut(t *testing.T) {
+	dir := newCheckWorkspace(t)
+	removeTestFile(t, filepath.Join(dir, "AGENTS.md"))
+	writeTestFile(t, filepath.Join(dir, ".david", "config.yaml"),
+		strings.Replace(fullConfigYAML, "agents_md: AGENTS.md", "agents_md: none", 1))
+	t.Chdir(dir)
+
+	var out, errb bytes.Buffer
+	if code := runCheckCommand(t, []string{"--strict"}, &out, &errb); code != exitOK {
+		t.Fatalf("check --strict with agents_md none = %d, want 0 (stdout %q stderr %q)", code, out.String(), errb.String())
+	}
+	if strings.Contains(out.String(), "agents_block") {
+		t.Errorf("opt-out still reports a block finding: %q", out.String())
+	}
+}
