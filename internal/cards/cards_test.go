@@ -372,3 +372,66 @@ func TestJSONEnvelopeShape(t *testing.T) {
 		t.Errorf("failure envelope = %+v", failure)
 	}
 }
+
+// TestParseBareArrayMatchesObject is R35.1's decoder half: the array
+// `hermes kanban list --json` emits and the schema:1 object decode to the same
+// document, so sync cannot reconcile them differently.
+func TestParseBareArrayMatchesObject(t *testing.T) {
+	array := `[
+	 {"id":"c1","board":"b","title":"T","status":"todo","body":"work\nproduct: F8 R14.1 junk\n"},
+	 {"id":"c2","status":"done","body":"nothing to cite\n"},
+	 {"id":"c3","status":"running","body":"product: S4","extra":"ignored"}
+	]`
+	object := `{"schema":1,"cards":` + array + `}`
+	got := mustParse(t, array)
+	want := mustParse(t, object)
+	if got.Schema != 1 {
+		t.Errorf("array schema = %d, want 1", got.Schema)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("array document = %#v, want object document %#v", got, want)
+	}
+	if doc := mustParse(t, `[]`); doc.Schema != 1 || len(doc.Cards) != 0 {
+		t.Errorf("empty array = %#v, want schema 1 with no cards", doc)
+	}
+}
+
+// TestParseArrayIsStrict pins that the array path keeps the per-card rules.
+func TestParseArrayIsStrict(t *testing.T) {
+	tests := []struct {
+		name    string
+		data    string
+		wantErr string
+	}{
+		{name: "empty input", data: "  \n", wantErr: "empty input"},
+		{name: "missing id", data: `[{"status":"running","body":""}]`, wantErr: "cards[0].id"},
+		{name: "missing body", data: `[{"id":"c1","status":"running"}]`, wantErr: "cards[0].body"},
+		{name: "second product line", data: `[{"id":"c1","status":"running","body":"product: R1\nproduct: R2"}]`, wantErr: "second product:"},
+		{name: "trailing value", data: `[] []`, wantErr: "more than one JSON value"},
+		{name: "not an array of cards", data: `[1]`, wantErr: "cards JSON"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := Parse([]byte(tt.data)); err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Fatalf("Parse(%q) = %v, want one containing %q", tt.data, err, tt.wantErr)
+			}
+		})
+	}
+}
+
+// TestGateFailureOnlyCountsActiveUncited is R35.3: --gate uses the same active
+// status mapping Analyze does, so an inactive uncited card is not a finding.
+func TestGateFailureOnlyCountsActiveUncited(t *testing.T) {
+	doc := mustParse(t, `[{"id":"c1","status":"todo","body":"no link"},{"id":"c2","status":"done","body":"no link"}]`)
+	active := map[string]string{"todo": "active"}
+	report := Analyze(doc, map[string]string{}, func(s string) bool { return IsActive(s, active) })
+	code, message, fix, ok := GateFailure(report)
+	if !ok || code != "gate_card_uncited" || !strings.Contains(message, "c1") || fix == "" {
+		t.Fatalf("GateFailure = (%q,%q,%q,%v), want c1 uncited", code, message, fix, ok)
+	}
+	cited := Analyze(mustParse(t, `[{"id":"c1","status":"todo","body":"product: R14"}]`),
+		map[string]string{"R14": "draft"}, func(s string) bool { return IsActive(s, active) })
+	if _, _, _, ok := GateFailure(cited); ok {
+		t.Fatal("GateFailure reported a cited candidate")
+	}
+}

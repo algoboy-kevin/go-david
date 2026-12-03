@@ -27,13 +27,13 @@ const repoRoot = "../.."
 // run them. Every other command the binary advertises must have a case below.
 var writeVerbs = map[string]bool{"init": true, "new": true, "set": true, "hook": true, "pass": true, "evidence": true}
 
-// cases maps a read verb to the argv variants the no-moving-parts test runs.
-// The verb set itself comes from the built binary's cobra help, so a verb
-// missing from this table fails the test rather than being skipped.
+// cases maps a read verb to the argv variants the no-moving-parts test runs;
+// the verb set comes from the built binary, so a missing entry fails the test.
 var cases = map[string][][]string{
 	"check":      {{"check"}},
 	"completion": {{"completion", "bash"}, {"completion", "zsh"}, {"completion", "fish"}, {"completion", "powershell"}},
 	"doctor":     {{"doctor"}},
+	"gate":       {{"gate", "--phase", "v0.0.0"}},
 	"graph":      {{"graph"}},
 	"help":       {{"help"}},
 	"list":       {{"list"}},
@@ -242,8 +242,16 @@ func TestNoMovingParts(t *testing.T) {
 				}
 				var stdout, stderr bytes.Buffer
 				cmd.Stdout, cmd.Stderr = &stdout, &stderr
+				code := 0
 				if err := cmd.Run(); err != nil {
-					t.Fatalf("david %v: %v\nstdout: %s\nstderr: %s", argv, err, stdout.String(), stderr.String())
+					exitErr, ok := err.(*exec.ExitError)
+					if !ok {
+						t.Fatalf("david %v: %v\nstdout: %s\nstderr: %s", argv, err, stdout.String(), stderr.String())
+					}
+					code = exitErr.ExitCode()
+				}
+				if want := wantExit[argv[0]]; code != want {
+					t.Fatalf("david %v exit = %d, want %d\nstdout: %s\nstderr: %s", argv, code, want, stdout.String(), stderr.String())
 				}
 
 				after := snapshot(t, f.base, filepath.Join(f.base, "bin"))
@@ -254,3 +262,8 @@ func TestNoMovingParts(t *testing.T) {
 		}
 	}
 }
+
+// wantExit pins the exit code a no-moving-parts variant ends with. A read verb
+// normally exits 0; gate legitimately exits 1 when the named phase has no
+// requirement, and the no-write rule must hold on that failing path too.
+var wantExit = map[string]int{"gate": 1}
