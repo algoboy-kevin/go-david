@@ -11,16 +11,19 @@ blocked: false
 criteria:
   - id: R32.1
     text: "check names the current line when the exact quote moved and occurs exactly once"
-    state: not_run
-    evidence_level: none
+    state: passed
+    evidence: '"func TestCheckEvidenceNamesOneMovedLine(t *testing.T) {" -- internal/gates/evidence_test.go:193'
+    evidence_level: unit
   - id: R32.2
     text: "evidence rebase REF --to FILE:LINE moves that one citation"
-    state: not_run
-    evidence_level: none
+    state: passed
+    evidence: '"func TestEvidenceRebaseToMovesCitation(t *testing.T) {" -- cmd/david/evidence_test.go:156'
+    evidence_level: unit
   - id: R32.3
     text: "evidence rebase --all --dry-run reports every unique move and writes nothing"
-    state: not_run
-    evidence_level: none
+    state: passed
+    evidence: '"func TestEvidenceRebaseAllDryRunWritesNothing(t *testing.T) {" -- cmd/david/evidence_test.go:199'
+    evidence_level: unit
 body: |
   ## Statement
 

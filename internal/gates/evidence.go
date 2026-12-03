@@ -4,6 +4,7 @@ package gates
 
 import (
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -13,7 +14,18 @@ import (
 	"github.com/algoboy-kevin/go-david/internal/workspace"
 )
 
-const codeEvidenceUnresolved = "evidence_unresolved"
+const (
+	codeEvidenceUnresolved = "evidence_unresolved"
+	codeEvidenceLevelNone  = "evidence_level_none"
+	codeEvidenceLevelLow   = "evidence_level_low"
+)
+
+// verbActions is the lexicon from R33's binding ruling: whole words, any case.
+// A criterion whose text promises one of these actions cannot be proven by a
+// test that injects a runner, so a unit level is a claim the model can see.
+// "writes" is deliberately absent: file writes are ordinary unit-testable
+// behaviour, and a negated "writes nothing" is not a verb-reachability claim.
+var verbActions = regexp.MustCompile(`(?i)\b(runs|launches|prints|exits|installs|connects|serves|executes)\b`)
 
 // EvidenceRef is one parsed evidence string.
 type EvidenceRef struct {
@@ -75,14 +87,37 @@ type LineReader func(path string) ([]byte, bool)
 // at that line (trimmed, case-sensitive). A pass/waive with no evidence at all
 // stays state_gate_unmet (form missing), a non-empty non-quoted string on a
 // criterion that is NOT passed/waived stays evidence_free_text (warning).
+//
+// It also judges the declared level, which needs no file read: a satisfied
+// criterion cannot declare none (evidence_level_none, error), and a criterion
+// whose text names a verb action cannot rest on unit alone
+// (evidence_level_low, warning). The check stays read-only.
 func CheckEvidence(items output.Items, read LineReader) []workspace.Finding {
 	var out []workspace.Finding
 	for _, r := range items.Requirements {
 		for _, c := range r.Criteria {
+			checkEvidenceLevel(c, &out)
 			checkEvidenceCriterion(c, read, &out)
 		}
 	}
 	return sortFindings(out)
+}
+
+// checkEvidenceLevel applies R33: the two level shapes check can see without
+// reading a test. A warning is advisory; only --strict turns it into exit 1.
+func checkEvidenceLevel(c model.Criterion, out *[]workspace.Finding) {
+	if criterionSatisfied(c) && c.EvidenceLevel == model.EvNone {
+		addFinding(out, codeEvidenceLevelNone, workspace.SevError, c.ID, "evidence_level",
+			fmt.Sprintf("%s is %s but declares evidence_level none", c.ID, c.State),
+			"set evidence_level to the level the proof actually has")
+	}
+	if criterionSatisfied(c) && c.EvidenceLevel == model.EvUnit {
+		if verb := verbActions.FindString(c.Text); verb != "" {
+			addFinding(out, codeEvidenceLevelLow, workspace.SevWarning, c.ID, "evidence_level",
+				fmt.Sprintf("%s declares evidence_level unit but its text names the verb action %q", c.ID, verb),
+				"prove the verb through the built binary or declare unit honestly")
+		}
+	}
 }
 
 func checkEvidenceCriterion(c model.Criterion, read LineReader, out *[]workspace.Finding) {
@@ -105,9 +140,47 @@ func checkEvidenceCriterion(c model.Criterion, read LineReader, out *[]workspace
 		return
 	}
 	if !lineMatches(ref, read) {
+		if line, count := UniqueQuoteLine(ref, read); count == 1 {
+			// Propose, never write: check is a read verb (card ruling). The
+			// moved line is named in the fix so the user can copy it.
+			fix += fmt.Sprintf("; same quote is now at %s:%d", ref.Path, line)
+		}
 		addFinding(out, codeEvidenceUnresolved, workspace.SevError, c.ID, "evidence",
 			fmt.Sprintf(`%s evidence does not resolve: %q is not at %s:%d`, c.ID, ref.Quote, ref.Path, ref.Line), fix)
 	}
+}
+
+// QuoteLines returns every 1-based line number in body whose trimmed text is
+// exactly quote. It is the one definition of "the quote occurs at line N", so
+// check's proposal and evidence rebase cannot disagree about where a moved
+// quote sits.
+func QuoteLines(body []byte, quote string) []int {
+	var out []int
+	for i, line := range strings.Split(string(body), "\n") {
+		if strings.TrimSpace(line) == quote {
+			out = append(out, i+1)
+		}
+	}
+	return out
+}
+
+// UniqueQuoteLine resolves ref's quote inside ref's file and reports the one
+// line that holds it, with count saying how many lines do. A caller acts on
+// the line only when count is exactly 1; zero and several are both refusals
+// that must name the count.
+func UniqueQuoteLine(ref EvidenceRef, read LineReader) (line, count int) {
+	if read == nil {
+		return 0, 0
+	}
+	body, ok := read(ref.Path)
+	if !ok {
+		return 0, 0
+	}
+	lines := QuoteLines(body, ref.Quote)
+	if len(lines) == 1 {
+		return lines[0], 1
+	}
+	return 0, len(lines)
 }
 
 // lineMatches reads one file and compares its exact cited line, trimmed, with
