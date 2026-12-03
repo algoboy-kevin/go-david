@@ -83,7 +83,7 @@ A **workspace** is a repository with a `.david/` directory (proposed name; the d
 | Requirement | what must the system do | links at least one feature from `approved`; has a criterion from `in_progress` |
 | Feature | what is the deliverable unit | links at least one requirement; dependencies exist and are acyclic |
 | Acceptance criterion | how do we prove it | `passed` needs evidence that resolves in the file |
-| Spec | how will it be built | links at least one requirement; `approved` needs that requirement `approved` (a spec cannot introduce scope on its own) |
+| Spec | how will it be built | links at least one requirement; `approved` needs that requirement at `approved` or later (a spec cannot introduce scope on its own) |
 | Review item | what needs a person | `approved` needs a decision, `rejected` a reason, `deferred` a revisit trigger |
 
 Rules:
@@ -106,7 +106,7 @@ Every item carries a `state` in its own YAML. The enumerations are fixed per kin
 | Requirement | `draft`, `approved`, `in_progress`, `done`, `dropped` | `approved` needs a rationale and a linked feature; `in_progress` needs a spec and a criterion; `done` needs every criterion `passed` or `waived`; `dropped` needs a reason |
 | Criterion | `not_run`, `passed`, `failed`, `waived` | `passed` and `waived` need evidence |
 | Feature | `planned`, `in_progress`, `shipped`, `cut` | `shipped` needs every linked requirement `done`; `cut` needs a reason |
-| Spec | `draft`, `approved`, `implemented`, `verified`, `superseded` | `approved` needs a linked approved requirement; `verified` needs its linked criteria to pass; `superseded` names its replacement |
+| Spec | `draft`, `approved`, `implemented`, `verified`, `superseded` | `approved` needs a linked requirement at `approved` or later; `verified` needs its linked criteria to pass; `superseded` names its replacement |
 | Review item | `pending`, `approved`, `rejected`, `deferred` | see section 8 |
 | Document | `current`, `superseded` | a document never holds status of other items |
 
