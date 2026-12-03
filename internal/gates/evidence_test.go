@@ -1,6 +1,7 @@
 package gates
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/algoboy-kevin/go-david/internal/model"
@@ -182,5 +183,97 @@ func TestCheckEvidenceOneFindingPerCriterion(t *testing.T) {
 	wantFix := `rewrite R14.1 evidence as "exact line" -- path:line`
 	if got[0].Fix != wantFix {
 		t.Errorf("Fix = %q, want %q", got[0].Fix, wantFix)
+	}
+}
+
+// movedFile has the quote once, on line 3, and the citation below points at
+// line 1: the shape a line inserted above a cited quote produces.
+const movedFile = "package a\n\n	if err != nil {\n		return\n	}\n"
+
+func TestCheckEvidenceNamesOneMovedLine(t *testing.T) {
+	read := memReader(map[string]string{"a.go": movedFile})
+	items := evidenceItems(model.Criterion{ID: "R14.1", State: model.CritPassed,
+		Evidence: `"if err != nil {" -- a.go:1`})
+	got := CheckEvidence(items, read)
+	if len(got) != 1 {
+		t.Fatalf("findings = %+v, want one", got)
+	}
+	if got[0].Code != "evidence_unresolved" || got[0].Severity != workspace.SevError {
+		t.Fatalf("finding = %+v, want an evidence_unresolved error", got[0])
+	}
+	want := `rewrite R14.1 evidence as "exact line" -- path:line; same quote is now at a.go:3`
+	if got[0].Fix != want {
+		t.Errorf("Fix = %q, want %q", got[0].Fix, want)
+	}
+	if !strings.Contains(got[0].Message, "is not at a.go:1") {
+		t.Errorf("Message = %q, want it to keep naming the cited line", got[0].Message)
+	}
+	if want := "evidence"; got[0].Field != want {
+		t.Errorf("Field = %q, want %q (the code and severity are unchanged)", got[0].Field, want)
+	}
+}
+
+func TestCheckEvidenceStaysQuietWhenTheMoveIsNotUnique(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+	}{
+		{"two matches", "package a\n	if err != nil {\n	}\n	if err != nil {\n"},
+		{"no match", "package a\n	if err == nil {\n"},
+	}
+	want := `rewrite R14.1 evidence as "exact line" -- path:line`
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			items := evidenceItems(model.Criterion{ID: "R14.1", State: model.CritPassed,
+				Evidence: `"if err != nil {" -- a.go:1`})
+			got := CheckEvidence(items, memReader(map[string]string{"a.go": tc.body}))
+			if len(got) != 1 {
+				t.Fatalf("findings = %+v, want one", got)
+			}
+			if got[0].Fix != want {
+				t.Errorf("Fix = %q, want the unchanged %q", got[0].Fix, want)
+			}
+		})
+	}
+}
+
+func TestQuoteLines(t *testing.T) {
+	body := []byte("a\n  quote  \nquote\nb\n")
+	got := QuoteLines(body, "quote")
+	if len(got) != 2 || got[0] != 2 || got[1] != 3 {
+		t.Fatalf("QuoteLines = %v, want [2 3] (trimmed, case-sensitive)", got)
+	}
+	if n := QuoteLines(body, "QUOTE"); len(n) != 0 {
+		t.Errorf("QuoteLines(QUOTE) = %v, want none", n)
+	}
+}
+
+func TestUniqueQuoteLine(t *testing.T) {
+	read := memReader(map[string]string{
+		"one.go": "a\nquote\nb\n",
+		"two.go": "quote\nquote\n",
+	})
+	tests := []struct {
+		name  string
+		ref   EvidenceRef
+		line  int
+		count int
+	}{
+		{"unique", EvidenceRef{Quote: "quote", Path: "one.go", Line: 1}, 2, 1},
+		{"several", EvidenceRef{Quote: "quote", Path: "two.go", Line: 1}, 0, 2},
+		{"absent", EvidenceRef{Quote: "quote", Path: "one.go", Line: 5}, 2, 1},
+		{"missing file", EvidenceRef{Quote: "quote", Path: "gone.go", Line: 1}, 0, 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			line, count := UniqueQuoteLine(tc.ref, read)
+			if line != tc.line || count != tc.count {
+				t.Errorf("UniqueQuoteLine = (%d, %d), want (%d, %d)", line, count, tc.line, tc.count)
+			}
+		})
+	}
+	// A nil reader is a refusal, never a panic.
+	if line, count := UniqueQuoteLine(EvidenceRef{Quote: "quote", Path: "one.go"}, nil); line != 0 || count != 0 {
+		t.Errorf("UniqueQuoteLine(nil reader) = (%d, %d), want (0, 0)", line, count)
 	}
 }
