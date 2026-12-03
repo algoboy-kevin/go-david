@@ -1,0 +1,40 @@
+id: R35
+title: "sync --cards accepts the board array and can fail on uncited cards"
+statement: "When `sync --cards` receives the bare array that `hermes kanban list --json` emits, it shall read the same cards as the schema:1 object form, and with `--gate` it shall exit 1 when a candidate card cites an unknown item or no item, without changing what it writes."
+rationale: "The common caller is a shell pipe from the board; requiring a jq or Python transform is friction that hides mistakes, and a gate flag makes the same call usable in CI."
+priority: should
+phase: "v1.2.0"
+state: draft
+features: ["F1"]
+needs: []
+blocked: false
+criteria:
+  - id: R35.1
+    text: "the bare array and the schema:1 object produce the same reconcile for the same cards"
+    state: not_run
+    evidence_level: none
+  - id: R35.2
+    text: "--gate exits 1 when a candidate card cites an unknown item or cites none, and 0 otherwise, with writes unchanged"
+    state: not_run
+    evidence_level: none
+  - id: R35.3
+    text: "gate and sync select candidate cards by the same active-status rule"
+    state: not_run
+    evidence_level: none
+body: |
+  ## Statement
+
+  `sync --cards -` accepts either `{"schema":1,"cards":[...]}` or the bare array
+  `[{"id","status","body"}]`. `--gate` makes the command's exit code 1 when any
+  candidate card has no `product:` citation or cites an item the model does not
+  know; the reconcile and the writes are identical to a run without `--gate`.
+
+  ## Rationale
+
+  `hermes kanban list --json` emits the array form. A wrapper that reshapes it is a
+  place for the shape to drift; the decoder should accept what the board emits.
+
+  ## Acceptance
+
+  The same board piped as an array or wrapped in the object reports the same
+  counts; a card with no citation exits 1 under `--gate` and 0 without it.
