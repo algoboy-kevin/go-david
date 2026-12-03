@@ -30,6 +30,7 @@ const wantUsage = "david - manage a project's product documents as files\n" +
 	"  completion  Generate the autocompletion script for the specified shell\n" +
 	"  doctor      report workspace health and unmanaged Markdown (read-only)\n" +
 	"  evidence    manage evidence citations (rebase a moved quote)\n" +
+	"  gate        print the acceptance verdict for a release phase (read-only)\n" +
 	"  graph       print the feature dependency graph\n" +
 	"  help        Help about any command\n" +
 	"  hook        manage the optional pre-commit hook\n" +

@@ -104,6 +104,11 @@ func runValidateBody(fl *validateFlags, e env, positional []string) error {
 	}
 
 	if failed > 0 {
+		// In github format the annotations are the whole output: check's
+		// contract is that workflow commands are the only lines on stdout.
+		if *format == "github" && !*showJSON {
+			return &exitStatus{exitFindings}
+		}
 		return &cliError{
 			Code: exitFindings,
 			Msg:  fmt.Sprintf("%d of %d files failed validation", failed, len(results)),

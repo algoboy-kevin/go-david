@@ -17,11 +17,11 @@ import (
 // say how to invoke a verb and which recorded file pins it; they are not the
 // source of the verb list. A verb added to newRootCmd() without a --json flag,
 // a contract file or a scenario fails TestReadVerbsAreEnumeratedFromRoot.
-// nonReadVerbs are the commands that legitimately have no --json: the ones that
-// WRITE (init, new, hook), plus cobra's own help and completion. A new command
-// must be classified here or the enumeration test fails — that is the point.
+// nonReadVerbs are the commands the A8 read envelope does not cover: the ones
+// that WRITE (init, new, hook, set, pass, evidence), help and completion, and
+// gate, whose --json is S1's verdict object. Classify a new command here.
 var nonReadVerbs = map[string]bool{
-	"init": true, "new": true, "hook": true, "set": true, "pass": true, "evidence": true, "help": true, "completion": true,
+	"init": true, "new": true, "hook": true, "set": true, "pass": true, "evidence": true, "gate": true, "help": true, "completion": true,
 }
 
 // contractRoot is captured before any t.Chdir: runContract changes the process

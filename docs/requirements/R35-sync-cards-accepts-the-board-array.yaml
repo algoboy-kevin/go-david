@@ -11,16 +11,19 @@ blocked: false
 criteria:
   - id: R35.1
     text: "the bare array and the schema:1 object produce the same reconcile for the same cards"
-    state: not_run
-    evidence_level: none
+    state: passed
+    evidence: '"func TestSyncArrayAndObjectReconcileIdentically(t *testing.T) {" -- cmd/david/sync_test.go:63'
+    evidence_level: unit
   - id: R35.2
-    text: "--gate exits 1 when a candidate card cites an unknown item or cites none, and 0 otherwise, with writes unchanged"
-    state: not_run
-    evidence_level: none
+    text: "--gate returns 1 when a candidate card cites an unknown item or cites none, and 0 otherwise, with writes unchanged"
+    state: passed
+    evidence: '"func TestSyncGateUncitedCandidate(t *testing.T) {" -- cmd/david/sync_test.go:88'
+    evidence_level: unit
   - id: R35.3
     text: "gate and sync select candidate cards by the same active-status rule"
-    state: not_run
-    evidence_level: none
+    state: passed
+    evidence: '"func TestGateFailureOnlyCountsActiveUncited(t *testing.T) {" -- internal/cards/cards_test.go:424'
+    evidence_level: unit
 body: |
   ## Statement
 

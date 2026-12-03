@@ -10,29 +10,35 @@ needs: []
 blocked: false
 criteria:
   - id: R34.1
-    text: "merge mode exits 0 only when every criterion of the phase is passed or waived, and names each criterion that is not"
-    state: not_run
-    evidence_level: none
+    text: "merge mode returns 0 only when every criterion of the phase is passed or waived, and names each criterion that is not"
+    state: passed
+    evidence: '"func TestGateMergeNamesNotRunCriterion(t *testing.T) {" -- cmd/david/gate_test.go:95'
+    evidence_level: unit
   - id: R34.2
-    text: "a phase with no registered requirement, or a requirement with no criteria, is a finding and exits 1"
-    state: not_run
-    evidence_level: none
+    text: "a phase with no registered requirement, or a requirement with no criteria, is a finding and returns 1"
+    state: passed
+    evidence: '"func TestGateRegistrationFindings(t *testing.T) {" -- cmd/david/gate_test.go:352'
+    evidence_level: unit
   - id: R34.3
     text: "dispatch mode requires a registered phase, clean validate and check, and every candidate card citing a known item that has criteria; it does not require criteria to be passed"
-    state: not_run
-    evidence_level: none
+    state: passed
+    evidence: '"func TestGateDispatchCards(t *testing.T) {" -- cmd/david/gate_test.go:176'
+    evidence_level: unit
   - id: R34.4
     text: "--json is a schema:1 verdict with one finding per failed assertion and the same exit code as text mode"
-    state: not_run
-    evidence_level: none
+    state: passed
+    evidence: '"func TestGateJSONIsSchemaOne(t *testing.T) {" -- cmd/david/gate_test.go:232'
+    evidence_level: unit
   - id: R34.5
-    text: "--format github prints one ::error annotation per finding, naming the item file"
-    state: not_run
-    evidence_level: none
+    text: "--format github emits one ::error annotation per finding, naming the item file"
+    state: passed
+    evidence: '"func TestGateGitHubAnnotations(t *testing.T) {" -- cmd/david/gate_test.go:274'
+    evidence_level: unit
   - id: R34.6
     text: "--no-waived turns a waived criterion into a finding; without it waived is satisfied and counted"
-    state: not_run
-    evidence_level: none
+    state: passed
+    evidence: '"func TestGateWaivedOptOut(t *testing.T) {" -- cmd/david/gate_test.go:123'
+    evidence_level: unit
 body: |
   ## Statement
 

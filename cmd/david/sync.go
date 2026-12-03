@@ -17,35 +17,42 @@ import (
 type syncFlags struct {
 	cards    *string
 	showJSON *bool
+	gate     *bool
 }
 
-// bindSyncFlags binds `david sync --cards FILE|- [--json]` to pflag.
+// bindSyncFlags binds `david sync --cards FILE|- [--json] [--gate]` to pflag.
 func bindSyncFlags(fs *pflag.FlagSet) *syncFlags {
 	return &syncFlags{
 		cards:    bindString(fs, "cards", "", "read the cards JSON from FILE, or from stdin when FILE is -"),
 		showJSON: bindBool(fs, "json", false, "print one schema:1 JSON object"),
+		gate:     bindBool(fs, "gate", false, "exit 1 when a candidate card cites no item or an unknown item"),
 	}
 }
 
-const syncFlagFix = "pass --cards FILE or --cards -, and optionally --json"
+const syncFlagFix = "pass --cards FILE or --cards -, and optionally --json or --gate"
 
 func newSyncCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "sync",
 		Short: "compare stored states with cards and print read-only proposals",
-		Long: "sync reads one cards JSON object (schema 1), applies the workspace's\n" +
+		Long: "sync reads cards JSON, applies the workspace's\n" +
 			"active_card_statuses mapping and prints what each card implies, the\n" +
 			"proposed state moves and the reconcile block. It writes nothing: a\n" +
 			"card can move an item towards in_progress or a done candidate only,\n" +
 			"and verified always stays a check gate.\n\n" +
-			"The input shape is:\n" +
+			"Two input shapes are accepted, and they mean the same document:\n" +
+			"  [{\"id\":\"GD-1\",\"status\":\"ready\",\"body\":\"product: R8\"}]\n" +
 			"  {\"schema\":1,\"cards\":[{\"id\":\"GD-1\",\"status\":\"ready\",\"body\":\"product: R8\"}]}\n" +
-			"Only the `product:` line in a card body is parsed (bare F#/R# ids, space\n" +
+			"The bare array is what `hermes kanban list --json` emits. Only the\n" +
+			"`product:` line in a card body is parsed (bare F#/R# ids, space\n" +
 			"separated). Which status counts as active comes from\n" +
 			"active_card_statuses in .david/config.yaml; unknown top-level keys are\n" +
-			"rejected, extra keys on a card are ignored.",
+			"rejected, extra keys on a card are ignored.\n\n" +
+			"--gate turns a candidate card with no product citation into exit 1;\n" +
+			"the reconcile and the writes are identical without it.",
 		Example: "  david sync --cards cards.json\n" +
-			"  david sync --cards - --json",
+			"  david sync --cards - --json\n" +
+			"  david sync --cards - --gate",
 		SilenceErrors: true,
 		SilenceUsage:  true,
 	}
@@ -111,7 +118,7 @@ func runSyncBody(fl *syncFlags, positional []string, stdin io.Reader, stdout, st
 
 	doc, err := cards.Parse(data)
 	if err != nil {
-		fmt.Fprintf(stderr, "david sync --cards %s: %v\nfix: pass one JSON object with schema 1 and a cards array\n", describeCards(path), err)
+		fmt.Fprintf(stderr, "david sync --cards %s: %v\nfix: pass a cards array or one JSON object with schema 1\n", describeCards(path), err)
 		return exitUsage
 	}
 
@@ -145,9 +152,15 @@ func runSyncBody(fl *syncFlags, positional []string, stdin io.Reader, stdout, st
 	active := func(status string) bool { return cards.IsActive(status, ws.Config.ActiveCardStatuses) }
 	report := cards.Analyze(doc, stored, active)
 
-	if code, message, fix, ok := cards.Failure(report); ok {
+	failCode, failMessage, failFix, failed := cards.Failure(report)
+	gateOnly := false
+	if !failed && *fl.gate {
+		failCode, failMessage, failFix, failed = cards.GateFailure(report)
+		gateOnly = failed
+	}
+	if failed {
 		if *fl.showJSON {
-			b, jerr := cards.RenderFailure(code, message, fix)
+			b, jerr := cards.RenderFailure(failCode, failMessage, failFix)
 			if jerr != nil {
 				fmt.Fprintf(stderr, "david sync: render json: %v\n", jerr)
 				return exitUsage
@@ -155,6 +168,11 @@ func runSyncBody(fl *syncFlags, positional []string, stdin io.Reader, stdout, st
 			fmt.Fprintf(stdout, "%s\n", b)
 		} else {
 			fmt.Fprint(stdout, cards.RenderText(report))
+			if gateOnly {
+				// The report has no line for a card with no citation, so
+				// --gate names the finding after the reconcile block.
+				fmt.Fprintf(stdout, "error  %s  %s  fix: %s\n", failCode, failMessage, failFix)
+			}
 		}
 		return exitFindings
 	}
